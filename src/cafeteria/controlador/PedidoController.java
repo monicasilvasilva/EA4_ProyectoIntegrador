@@ -1,5 +1,6 @@
 package cafeteria.controlador;
 
+import cafeteria.datos.ConexionBD;
 import cafeteria.modelo.Bebida;
 import cafeteria.modelo.CalculadoraDescuento;
 import cafeteria.modelo.Comida;
@@ -7,6 +8,7 @@ import cafeteria.modelo.Descuentos;
 import cafeteria.modelo.Producto;
 import cafeteria.modelo.ReglaDescuento;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,9 +21,11 @@ public class PedidoController {
     private List<Producto> menu;
     private Map<String, ReglaDescuento> reglas;
     private CalculadoraDescuento calculadora;
+    private ConexionBD conexionBD;
 
     public PedidoController() {
         calculadora = new CalculadoraDescuento();
+        conexionBD = new ConexionBD();
         cargarMenu();
         cargarReglas();
     }
@@ -75,5 +79,18 @@ public class PedidoController {
                 + "\nRegla aplicada: " + nombreRegla
                 + "\nDescuento: -$" + String.format("%.2f", descuento)
                 + "\nTOTAL A PAGAR: $" + String.format("%.2f", totalFinal);
+    }
+
+    // Prueba la conexión a la base de datos (se llama al iniciar la aplicación)
+    public String verificarConexion() throws ClassNotFoundException, SQLException {
+        return conexionBD.verificarConexion();
+    }
+
+    // Guarda el pedido calculado en la base de datos
+    public void guardarPedido(double monto, String nombreRegla) throws ClassNotFoundException, SQLException {
+        ReglaDescuento regla = reglas.get(nombreRegla);
+        double descuento = calculadora.calcularDescuento(monto, regla);
+        double totalFinal = calculadora.calcularTotalFinal(monto, regla);
+        conexionBD.guardarPedido(monto, nombreRegla, descuento, totalFinal);
     }
 }

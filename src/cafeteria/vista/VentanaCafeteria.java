@@ -7,6 +7,7 @@ import javax.swing.*;               // JFrame, JPanel, JTextField, JButton, JTex
 import java.awt.*;                  // Layouts, colores y fuentes
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.sql.SQLException;
 
 // Ventana principal de la cafetería.
 // Extiende JFrame e implementa ActionListener para atender los clics de los botones.
@@ -28,6 +29,25 @@ public class VentanaCafeteria extends JFrame implements ActionListener {
         controller = new PedidoController();
         configurarVentana();
         inicializarComponentes();
+        verificarConexion();   // Al iniciar, intenta conectarse a la base de datos
+    }
+
+    // 0. Intento de conexión JDBC al iniciar: el resultado o el error se muestra en el JTextArea
+    private void verificarConexion() {
+        try {
+            mostrar(controller.verificarConexion());
+
+        } catch (ClassNotFoundException ex) {
+            mostrar("ERROR: no se encontró el driver JDBC (" + ex.getMessage() + ")."
+                    + "\nAgregue mysql-connector-j-8.4.0.jar a las librerías del proyecto."
+                    + "\nLa calculadora funciona, pero los pedidos no se guardarán.");
+
+        } catch (SQLException ex) {
+            mostrar("ERROR de conexión a la base de datos: " + ex.getMessage()
+                    + "\nSQLState: " + ex.getSQLState() + " | Código: " + ex.getErrorCode()
+                    + "\nRevise que MySQL esté encendido en XAMPP y que exista la base de datos 'cafeteria'."
+                    + "\nLa calculadora funciona, pero los pedidos no se guardarán.");
+        }
     }
 
     // 1. Configuración general de la ventana
@@ -123,6 +143,7 @@ public class VentanaCafeteria extends JFrame implements ActionListener {
             double monto = controller.leerMonto(txtMonto.getText());
             String regla = (String) cmbDescuento.getSelectedItem();
             mostrar(controller.calcular(monto, regla));
+            guardarPedido(monto, regla);
 
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "El monto debe ser un número. Ejemplo: 12.50",
@@ -130,6 +151,16 @@ public class VentanaCafeteria extends JFrame implements ActionListener {
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Dato no válido", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    // Guarda el pedido en la base de datos; si falla, avisa sin cerrar el programa
+    private void guardarPedido(double monto, String regla) {
+        try {
+            controller.guardarPedido(monto, regla);
+            mostrar("(Pedido guardado en la base de datos)");
+        } catch (ClassNotFoundException | SQLException ex) {
+            mostrar("(No se pudo guardar el pedido: " + ex.getMessage() + ")");
         }
     }
 
