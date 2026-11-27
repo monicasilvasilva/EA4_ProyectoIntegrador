@@ -6,3 +6,6 @@ bin/
 
 # Configuración personal de NetBeans
 nbproject/private/
+
+# Base de datos SQLite local (la aplicación la crea al iniciar)
+cafeteria.db

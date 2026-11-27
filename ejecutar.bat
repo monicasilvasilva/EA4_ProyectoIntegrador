@@ -12,5 +12,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-java -cp "bin;lib\*" cafeteria.Main
+REM --enable-native-access evita un aviso de Java al cargar el driver de SQLite
+java --enable-native-access=ALL-UNNAMED -cp "bin;lib\*" cafeteria.Main
 if errorlevel 1 pause
