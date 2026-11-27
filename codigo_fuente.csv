@@ -1,20 +1,23 @@
 ﻿archivo,linea,codigo
 src/cafeteria/Main.java,1,package cafeteria;
 src/cafeteria/Main.java,2,
-src/cafeteria/Main.java,3,import cafeteria.vista.VentanaCafeteria;
-src/cafeteria/Main.java,4,
-src/cafeteria/Main.java,5,import javax.swing.SwingUtilities;
+src/cafeteria/Main.java,3,import cafeteria.controlador.PedidoController;
+src/cafeteria/Main.java,4,import cafeteria.persistencia.RepositorioPedidoSqlite;
+src/cafeteria/Main.java,5,import cafeteria.vista.VentanaCafeteria;
 src/cafeteria/Main.java,6,
-src/cafeteria/Main.java,7,// Punto de entrada: crea la ventana de la cafetería y la muestra
-src/cafeteria/Main.java,8,public class Main {
-src/cafeteria/Main.java,9,
-src/cafeteria/Main.java,10,    public static void main(String[] args) {
-src/cafeteria/Main.java,11,        SwingUtilities.invokeLater(() -> {
-src/cafeteria/Main.java,12,            VentanaCafeteria ventana = new VentanaCafeteria();
-src/cafeteria/Main.java,13,            ventana.setVisible(true);
-src/cafeteria/Main.java,14,        });
-src/cafeteria/Main.java,15,    }
-src/cafeteria/Main.java,16,}
+src/cafeteria/Main.java,7,import javax.swing.SwingUtilities;
+src/cafeteria/Main.java,8,
+src/cafeteria/Main.java,9,// Punto de entrada: arma las capas (repositorio -> controlador -> ventana) y muestra la ventana
+src/cafeteria/Main.java,10,public class Main {
+src/cafeteria/Main.java,11,
+src/cafeteria/Main.java,12,    public static void main(String[] args) {
+src/cafeteria/Main.java,13,        SwingUtilities.invokeLater(() -> {
+src/cafeteria/Main.java,14,            PedidoController controller = new PedidoController(new RepositorioPedidoSqlite());
+src/cafeteria/Main.java,15,            VentanaCafeteria ventana = new VentanaCafeteria(controller);
+src/cafeteria/Main.java,16,            ventana.setVisible(true);
+src/cafeteria/Main.java,17,        });
+src/cafeteria/Main.java,18,    }
+src/cafeteria/Main.java,19,}
 src/cafeteria/modelo/Producto.java,1,package cafeteria.modelo;
 src/cafeteria/modelo/Producto.java,2,
 src/cafeteria/modelo/Producto.java,3,// Clase base (abstracta) de todos los productos de la cafetería.
@@ -155,349 +158,702 @@ src/cafeteria/modelo/CalculadoraDescuento.java,13,"    public double calcularTot
 src/cafeteria/modelo/CalculadoraDescuento.java,14,"        return total - calcularDescuento(total, regla);"
 src/cafeteria/modelo/CalculadoraDescuento.java,15,    }
 src/cafeteria/modelo/CalculadoraDescuento.java,16,}
+src/cafeteria/modelo/Identificable.java,1,package cafeteria.modelo;
+src/cafeteria/modelo/Identificable.java,2,
+src/cafeteria/modelo/Identificable.java,3,// Todo lo que se guarda en la base de datos tiene un id.
+src/cafeteria/modelo/Identificable.java,4,// El repositorio genérico trabaja con cualquier clase que implemente esta interfaz.
+src/cafeteria/modelo/Identificable.java,5,public interface Identificable {
+src/cafeteria/modelo/Identificable.java,6,
+src/cafeteria/modelo/Identificable.java,7,    int getId();
+src/cafeteria/modelo/Identificable.java,8,}
+src/cafeteria/modelo/Pedido.java,1,package cafeteria.modelo;
+src/cafeteria/modelo/Pedido.java,2,
+src/cafeteria/modelo/Pedido.java,3,import java.time.LocalDateTime;
+src/cafeteria/modelo/Pedido.java,4,import java.time.format.DateTimeFormatter;
+src/cafeteria/modelo/Pedido.java,5,
+src/cafeteria/modelo/Pedido.java,6,"// Pedido de la cafetería que se guarda en la base de datos (tabla ""pedido"")"
+src/cafeteria/modelo/Pedido.java,7,public class Pedido implements Identificable {
+src/cafeteria/modelo/Pedido.java,8,
+src/cafeteria/modelo/Pedido.java,9,"    private static final DateTimeFormatter FORMATO = DateTimeFormatter.ofPattern(""yyyy-MM-dd HH:mm"");"
+src/cafeteria/modelo/Pedido.java,10,
+src/cafeteria/modelo/Pedido.java,11,    private final int id;
+src/cafeteria/modelo/Pedido.java,12,    private double monto;
+src/cafeteria/modelo/Pedido.java,13,    private String regla;          // Nombre de la regla de descuento aplicada
+src/cafeteria/modelo/Pedido.java,14,    private double descuento;
+src/cafeteria/modelo/Pedido.java,15,    private double totalFinal;
+src/cafeteria/modelo/Pedido.java,16,    private final String fecha;
+src/cafeteria/modelo/Pedido.java,17,
+src/cafeteria/modelo/Pedido.java,18,    // Pedido nuevo: la fecha es la actual
+src/cafeteria/modelo/Pedido.java,19,"    public Pedido(int id, double monto, String regla, double descuento, double totalFinal) {"
+src/cafeteria/modelo/Pedido.java,20,"        this(id, monto, regla, descuento, totalFinal, LocalDateTime.now().format(FORMATO));"
+src/cafeteria/modelo/Pedido.java,21,    }
+src/cafeteria/modelo/Pedido.java,22,
+src/cafeteria/modelo/Pedido.java,23,    // Pedido reconstruido desde la base de datos
+src/cafeteria/modelo/Pedido.java,24,"    public Pedido(int id, double monto, String regla, double descuento, double totalFinal, String fecha) {"
+src/cafeteria/modelo/Pedido.java,25,        this.id = id;
+src/cafeteria/modelo/Pedido.java,26,        this.monto = monto;
+src/cafeteria/modelo/Pedido.java,27,        this.regla = regla;
+src/cafeteria/modelo/Pedido.java,28,        this.descuento = descuento;
+src/cafeteria/modelo/Pedido.java,29,        this.totalFinal = totalFinal;
+src/cafeteria/modelo/Pedido.java,30,        this.fecha = fecha;
+src/cafeteria/modelo/Pedido.java,31,    }
+src/cafeteria/modelo/Pedido.java,32,
+src/cafeteria/modelo/Pedido.java,33,    @Override
+src/cafeteria/modelo/Pedido.java,34,    public int getId() {
+src/cafeteria/modelo/Pedido.java,35,        return id;
+src/cafeteria/modelo/Pedido.java,36,    }
+src/cafeteria/modelo/Pedido.java,37,
+src/cafeteria/modelo/Pedido.java,38,    public double getMonto() {
+src/cafeteria/modelo/Pedido.java,39,        return monto;
+src/cafeteria/modelo/Pedido.java,40,    }
+src/cafeteria/modelo/Pedido.java,41,
+src/cafeteria/modelo/Pedido.java,42,    public String getRegla() {
+src/cafeteria/modelo/Pedido.java,43,        return regla;
+src/cafeteria/modelo/Pedido.java,44,    }
+src/cafeteria/modelo/Pedido.java,45,
+src/cafeteria/modelo/Pedido.java,46,    public double getDescuento() {
+src/cafeteria/modelo/Pedido.java,47,        return descuento;
+src/cafeteria/modelo/Pedido.java,48,    }
+src/cafeteria/modelo/Pedido.java,49,
+src/cafeteria/modelo/Pedido.java,50,    public double getTotalFinal() {
+src/cafeteria/modelo/Pedido.java,51,        return totalFinal;
+src/cafeteria/modelo/Pedido.java,52,    }
+src/cafeteria/modelo/Pedido.java,53,
+src/cafeteria/modelo/Pedido.java,54,    public String getFecha() {
+src/cafeteria/modelo/Pedido.java,55,        return fecha;
+src/cafeteria/modelo/Pedido.java,56,    }
+src/cafeteria/modelo/Pedido.java,57,
+src/cafeteria/modelo/Pedido.java,58,    // Se usa al actualizar un pedido: cambia el monto y la regla y guarda el nuevo cálculo
+src/cafeteria/modelo/Pedido.java,59,"    public void actualizar(double monto, String regla, double descuento, double totalFinal) {"
+src/cafeteria/modelo/Pedido.java,60,        this.monto = monto;
+src/cafeteria/modelo/Pedido.java,61,        this.regla = regla;
+src/cafeteria/modelo/Pedido.java,62,        this.descuento = descuento;
+src/cafeteria/modelo/Pedido.java,63,        this.totalFinal = totalFinal;
+src/cafeteria/modelo/Pedido.java,64,    }
+src/cafeteria/modelo/Pedido.java,65,}
+src/cafeteria/persistencia/ConexionBD.java,1,package cafeteria.persistencia;
+src/cafeteria/persistencia/ConexionBD.java,2,
+src/cafeteria/persistencia/ConexionBD.java,3,import java.sql.Connection;
+src/cafeteria/persistencia/ConexionBD.java,4,import java.sql.DriverManager;
+src/cafeteria/persistencia/ConexionBD.java,5,import java.sql.ResultSet;
+src/cafeteria/persistencia/ConexionBD.java,6,import java.sql.SQLException;
+src/cafeteria/persistencia/ConexionBD.java,7,import java.sql.Statement;
+src/cafeteria/persistencia/ConexionBD.java,8,
+src/cafeteria/persistencia/ConexionBD.java,9,// Conexión a la base de datos SQLite.
+src/cafeteria/persistencia/ConexionBD.java,10,// SQLite guarda todo en el archivo cafeteria.db (se crea solo) y no pide usuario ni contraseña.
+src/cafeteria/persistencia/ConexionBD.java,11,public final class ConexionBD {
+src/cafeteria/persistencia/ConexionBD.java,12,
+src/cafeteria/persistencia/ConexionBD.java,13,    // --- 1. Datos de conexión ---
+src/cafeteria/persistencia/ConexionBD.java,14,"    private static final String DRIVER = ""org.sqlite.JDBC"";"
+src/cafeteria/persistencia/ConexionBD.java,15,"    private static final String URL = ""jdbc:sqlite:cafeteria.db"";"
+src/cafeteria/persistencia/ConexionBD.java,16,
+src/cafeteria/persistencia/ConexionBD.java,17,    private ConexionBD() {
+src/cafeteria/persistencia/ConexionBD.java,18,        // Solo tiene métodos estáticos
+src/cafeteria/persistencia/ConexionBD.java,19,    }
+src/cafeteria/persistencia/ConexionBD.java,20,
+src/cafeteria/persistencia/ConexionBD.java,21,    // --- 2. Abre una conexión nueva ---
+src/cafeteria/persistencia/ConexionBD.java,22,    public static Connection abrir() throws SQLException {
+src/cafeteria/persistencia/ConexionBD.java,23,        return DriverManager.getConnection(URL);
+src/cafeteria/persistencia/ConexionBD.java,24,    }
+src/cafeteria/persistencia/ConexionBD.java,25,
+src/cafeteria/persistencia/ConexionBD.java,26,    // --- 3. Se llama al iniciar la aplicación ---
+src/cafeteria/persistencia/ConexionBD.java,27,"    // Carga el driver, crea la tabla si no existe y hace una consulta simple."
+src/cafeteria/persistencia/ConexionBD.java,28,"    public static String inicializar() throws ClassNotFoundException, SQLException {"
+src/cafeteria/persistencia/ConexionBD.java,29,        Class.forName(DRIVER);   // Si falta el .jar del driver lanza ClassNotFoundException
+src/cafeteria/persistencia/ConexionBD.java,30,
+src/cafeteria/persistencia/ConexionBD.java,31,"        // try-with-resources: Connection, Statement y ResultSet se cierran solos"
+src/cafeteria/persistencia/ConexionBD.java,32,        try (Connection conexion = abrir();
+src/cafeteria/persistencia/ConexionBD.java,33,             Statement sentencia = conexion.createStatement()) {
+src/cafeteria/persistencia/ConexionBD.java,34,
+src/cafeteria/persistencia/ConexionBD.java,35,"            sentencia.execute(""CREATE TABLE IF NOT EXISTS pedido ("""
+src/cafeteria/persistencia/ConexionBD.java,36,"                    + ""id INTEGER PRIMARY KEY, """
+src/cafeteria/persistencia/ConexionBD.java,37,"                    + ""monto REAL NOT NULL, """
+src/cafeteria/persistencia/ConexionBD.java,38,"                    + ""regla TEXT NOT NULL, """
+src/cafeteria/persistencia/ConexionBD.java,39,"                    + ""descuento REAL NOT NULL, """
+src/cafeteria/persistencia/ConexionBD.java,40,"                    + ""total_final REAL NOT NULL, """
+src/cafeteria/persistencia/ConexionBD.java,41,"                    + ""fecha TEXT NOT NULL)"");"
+src/cafeteria/persistencia/ConexionBD.java,42,
+src/cafeteria/persistencia/ConexionBD.java,43,"            try (ResultSet resultado = sentencia.executeQuery(""SELECT COUNT(*) FROM pedido"")) {"
+src/cafeteria/persistencia/ConexionBD.java,44,                resultado.next();
+src/cafeteria/persistencia/ConexionBD.java,45,"                return ""Conexión exitosa a la base de datos SQLite (cafeteria.db)."""
+src/cafeteria/persistencia/ConexionBD.java,46,"                        + ""\nPedidos guardados: "" + resultado.getInt(1);"
+src/cafeteria/persistencia/ConexionBD.java,47,            }
+src/cafeteria/persistencia/ConexionBD.java,48,        }
+src/cafeteria/persistencia/ConexionBD.java,49,    }
+src/cafeteria/persistencia/ConexionBD.java,50,}
+src/cafeteria/persistencia/Repositorio.java,1,package cafeteria.persistencia;
+src/cafeteria/persistencia/Repositorio.java,2,
+src/cafeteria/persistencia/Repositorio.java,3,import cafeteria.modelo.Identificable;
+src/cafeteria/persistencia/Repositorio.java,4,
+src/cafeteria/persistencia/Repositorio.java,5,import java.sql.SQLException;
+src/cafeteria/persistencia/Repositorio.java,6,import java.util.List;
+src/cafeteria/persistencia/Repositorio.java,7,import java.util.Optional;
+src/cafeteria/persistencia/Repositorio.java,8,
+src/cafeteria/persistencia/Repositorio.java,9,// Repositorio genérico: define las operaciones CRUD para cualquier entidad con id.
+src/cafeteria/persistencia/Repositorio.java,10,// Cada tabla tiene su propia clase que lo implementa (por ejemplo RepositorioPedidoSqlite).
+src/cafeteria/persistencia/Repositorio.java,11,public interface Repositorio<T extends Identificable> {
+src/cafeteria/persistencia/Repositorio.java,12,
+src/cafeteria/persistencia/Repositorio.java,13,    void guardar(T entidad) throws SQLException;              // Create y Update
+src/cafeteria/persistencia/Repositorio.java,14,
+src/cafeteria/persistencia/Repositorio.java,15,    Optional<T> buscarPorId(int id) throws SQLException;      // Read (uno)
+src/cafeteria/persistencia/Repositorio.java,16,
+src/cafeteria/persistencia/Repositorio.java,17,    List<T> listar() throws SQLException;                     // Read (todos)
+src/cafeteria/persistencia/Repositorio.java,18,
+src/cafeteria/persistencia/Repositorio.java,19,    void eliminar(int id) throws SQLException;                // Delete
+src/cafeteria/persistencia/Repositorio.java,20,
+src/cafeteria/persistencia/Repositorio.java,21,    int siguienteId() throws SQLException;
+src/cafeteria/persistencia/Repositorio.java,22,}
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,1,package cafeteria.persistencia;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,2,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,3,import cafeteria.modelo.Pedido;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,4,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,5,import java.sql.Connection;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,6,import java.sql.PreparedStatement;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,7,import java.sql.ResultSet;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,8,import java.sql.SQLException;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,9,import java.sql.Statement;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,10,import java.util.ArrayList;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,11,import java.util.List;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,12,import java.util.Optional;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,13,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,14,"// CRUD de la tabla ""pedido"" en SQLite."
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,15,// Todas las operaciones usan try-with-resources y PreparedStatement (evita inyección SQL).
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,16,public class RepositorioPedidoSqlite implements Repositorio<Pedido> {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,17,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,18,"    // CREATE / UPDATE: si el id ya existe lo reemplaza, si no, lo inserta"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,19,    @Override
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,20,    public void guardar(Pedido p) throws SQLException {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,21,"        String sql = ""INSERT OR REPLACE INTO pedido (id, monto, regla, descuento, total_final, fecha) """
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,22,"                + ""VALUES (?, ?, ?, ?, ?, ?)"";"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,23,        try (Connection cn = ConexionBD.abrir();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,24,             PreparedStatement ps = cn.prepareStatement(sql)) {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,25,"            ps.setInt(1, p.getId());"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,26,"            ps.setDouble(2, p.getMonto());"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,27,"            ps.setString(3, p.getRegla());"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,28,"            ps.setDouble(4, p.getDescuento());"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,29,"            ps.setDouble(5, p.getTotalFinal());"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,30,"            ps.setString(6, p.getFecha());"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,31,            ps.executeUpdate();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,32,        }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,33,    }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,34,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,35,    // READ: busca un pedido por su id
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,36,    @Override
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,37,    public Optional<Pedido> buscarPorId(int id) throws SQLException {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,38,        try (Connection cn = ConexionBD.abrir();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,39,"             PreparedStatement ps = cn.prepareStatement(""SELECT * FROM pedido WHERE id = ?"")) {"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,40,"            ps.setInt(1, id);"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,41,            try (ResultSet rs = ps.executeQuery()) {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,42,                return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,43,            }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,44,        }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,45,    }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,46,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,47,    // READ: lista todos los pedidos
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,48,    @Override
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,49,    public List<Pedido> listar() throws SQLException {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,50,        List<Pedido> lista = new ArrayList<>();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,51,        try (Connection cn = ConexionBD.abrir();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,52,             Statement st = cn.createStatement();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,53,"             ResultSet rs = st.executeQuery(""SELECT * FROM pedido ORDER BY id"")) {"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,54,            while (rs.next()) {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,55,                lista.add(mapear(rs));
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,56,            }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,57,        }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,58,        return lista;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,59,    }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,60,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,61,    // DELETE: elimina un pedido por su id
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,62,    @Override
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,63,    public void eliminar(int id) throws SQLException {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,64,        try (Connection cn = ConexionBD.abrir();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,65,"             PreparedStatement ps = cn.prepareStatement(""DELETE FROM pedido WHERE id = ?"")) {"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,66,"            ps.setInt(1, id);"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,67,            ps.executeUpdate();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,68,        }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,69,    }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,70,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,71,    // Calcula el siguiente id disponible
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,72,    @Override
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,73,    public int siguienteId() throws SQLException {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,74,        try (Connection cn = ConexionBD.abrir();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,75,             Statement st = cn.createStatement();
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,76,"             ResultSet rs = st.executeQuery(""SELECT COALESCE(MAX(id), 0) + 1 FROM pedido"")) {"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,77,            return rs.next() ? rs.getInt(1) : 1;
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,78,        }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,79,    }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,80,
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,81,    // Convierte una fila de la tabla en un objeto Pedido
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,82,    private Pedido mapear(ResultSet rs) throws SQLException {
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,83,"        return new Pedido(rs.getInt(""id""), rs.getDouble(""monto""), rs.getString(""regla""),"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,84,"                rs.getDouble(""descuento""), rs.getDouble(""total_final""), rs.getString(""fecha""));"
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,85,    }
+src/cafeteria/persistencia/RepositorioPedidoSqlite.java,86,}
 src/cafeteria/controlador/PedidoController.java,1,package cafeteria.controlador;
 src/cafeteria/controlador/PedidoController.java,2,
-src/cafeteria/controlador/PedidoController.java,3,import cafeteria.datos.ConexionBD;
-src/cafeteria/controlador/PedidoController.java,4,import cafeteria.modelo.Bebida;
-src/cafeteria/controlador/PedidoController.java,5,import cafeteria.modelo.CalculadoraDescuento;
-src/cafeteria/controlador/PedidoController.java,6,import cafeteria.modelo.Comida;
-src/cafeteria/controlador/PedidoController.java,7,import cafeteria.modelo.Descuentos;
+src/cafeteria/controlador/PedidoController.java,3,import cafeteria.modelo.Bebida;
+src/cafeteria/controlador/PedidoController.java,4,import cafeteria.modelo.CalculadoraDescuento;
+src/cafeteria/controlador/PedidoController.java,5,import cafeteria.modelo.Comida;
+src/cafeteria/controlador/PedidoController.java,6,import cafeteria.modelo.Descuentos;
+src/cafeteria/controlador/PedidoController.java,7,import cafeteria.modelo.Pedido;
 src/cafeteria/controlador/PedidoController.java,8,import cafeteria.modelo.Producto;
 src/cafeteria/controlador/PedidoController.java,9,import cafeteria.modelo.ReglaDescuento;
-src/cafeteria/controlador/PedidoController.java,10,
-src/cafeteria/controlador/PedidoController.java,11,import java.sql.SQLException;
-src/cafeteria/controlador/PedidoController.java,12,import java.util.ArrayList;
-src/cafeteria/controlador/PedidoController.java,13,import java.util.LinkedHashMap;
-src/cafeteria/controlador/PedidoController.java,14,import java.util.List;
-src/cafeteria/controlador/PedidoController.java,15,import java.util.Map;
-src/cafeteria/controlador/PedidoController.java,16,
-src/cafeteria/controlador/PedidoController.java,17,// Controlador: une la vista (ventana) con el modelo (productos y descuentos).
-src/cafeteria/controlador/PedidoController.java,18,// La ventana no calcula nada; solo le pide al controlador.
-src/cafeteria/controlador/PedidoController.java,19,public class PedidoController {
-src/cafeteria/controlador/PedidoController.java,20,
-src/cafeteria/controlador/PedidoController.java,21,    private List<Producto> menu;
-src/cafeteria/controlador/PedidoController.java,22,"    private Map<String, ReglaDescuento> reglas;"
-src/cafeteria/controlador/PedidoController.java,23,    private CalculadoraDescuento calculadora;
-src/cafeteria/controlador/PedidoController.java,24,    private ConexionBD conexionBD;
-src/cafeteria/controlador/PedidoController.java,25,
-src/cafeteria/controlador/PedidoController.java,26,    public PedidoController() {
-src/cafeteria/controlador/PedidoController.java,27,        calculadora = new CalculadoraDescuento();
-src/cafeteria/controlador/PedidoController.java,28,        conexionBD = new ConexionBD();
-src/cafeteria/controlador/PedidoController.java,29,        cargarMenu();
-src/cafeteria/controlador/PedidoController.java,30,        cargarReglas();
-src/cafeteria/controlador/PedidoController.java,31,    }
-src/cafeteria/controlador/PedidoController.java,32,
-src/cafeteria/controlador/PedidoController.java,33,    // Productos de la cafetería: la lista guarda objetos Bebida y Comida como Producto (polimorfismo)
-src/cafeteria/controlador/PedidoController.java,34,    private void cargarMenu() {
-src/cafeteria/controlador/PedidoController.java,35,        menu = new ArrayList<>();
-src/cafeteria/controlador/PedidoController.java,36,"        menu.add(new Bebida(""Café americano"", 2.50, ""Mediano""));"
-src/cafeteria/controlador/PedidoController.java,37,"        menu.add(new Bebida(""Capuchino"", 3.80, ""Grande""));"
-src/cafeteria/controlador/PedidoController.java,38,"        menu.add(new Bebida(""Jugo natural"", 3.00, ""Mediano""));"
-src/cafeteria/controlador/PedidoController.java,39,"        menu.add(new Comida(""Pandebono"", 1.50, true));"
-src/cafeteria/controlador/PedidoController.java,40,"        menu.add(new Comida(""Sándwich de pollo"", 6.00, true));"
-src/cafeteria/controlador/PedidoController.java,41,"        menu.add(new Comida(""Torta de chocolate"", 4.20, false));"
-src/cafeteria/controlador/PedidoController.java,42,    }
-src/cafeteria/controlador/PedidoController.java,43,
-src/cafeteria/controlador/PedidoController.java,44,    // Reglas de descuento disponibles (cada una es una lambda definida en Descuentos)
-src/cafeteria/controlador/PedidoController.java,45,    private void cargarReglas() {
-src/cafeteria/controlador/PedidoController.java,46,        reglas = new LinkedHashMap<>();
-src/cafeteria/controlador/PedidoController.java,47,"        reglas.put(""15 % si el total es mayor a $10"", Descuentos.POR_MONTO);"
-src/cafeteria/controlador/PedidoController.java,48,"        reglas.put(""10 % estudiante"", Descuentos.ESTUDIANTE);"
-src/cafeteria/controlador/PedidoController.java,49,"        reglas.put(""Sin descuento"", Descuentos.NINGUNO);"
-src/cafeteria/controlador/PedidoController.java,50,    }
-src/cafeteria/controlador/PedidoController.java,51,
-src/cafeteria/controlador/PedidoController.java,52,    public List<Producto> getMenu() {
-src/cafeteria/controlador/PedidoController.java,53,        return menu;
+src/cafeteria/controlador/PedidoController.java,10,import cafeteria.persistencia.ConexionBD;
+src/cafeteria/controlador/PedidoController.java,11,import cafeteria.persistencia.Repositorio;
+src/cafeteria/controlador/PedidoController.java,12,
+src/cafeteria/controlador/PedidoController.java,13,import java.sql.SQLException;
+src/cafeteria/controlador/PedidoController.java,14,import java.util.ArrayList;
+src/cafeteria/controlador/PedidoController.java,15,import java.util.LinkedHashMap;
+src/cafeteria/controlador/PedidoController.java,16,import java.util.List;
+src/cafeteria/controlador/PedidoController.java,17,import java.util.Map;
+src/cafeteria/controlador/PedidoController.java,18,
+src/cafeteria/controlador/PedidoController.java,19,// Controlador: une la vista (ventana) con el modelo (productos y descuentos)
+src/cafeteria/controlador/PedidoController.java,20,// y con la persistencia (repositorio de pedidos). La ventana no calcula ni usa SQL.
+src/cafeteria/controlador/PedidoController.java,21,public class PedidoController {
+src/cafeteria/controlador/PedidoController.java,22,
+src/cafeteria/controlador/PedidoController.java,23,    private List<Producto> menu;
+src/cafeteria/controlador/PedidoController.java,24,"    private Map<String, ReglaDescuento> reglas;"
+src/cafeteria/controlador/PedidoController.java,25,    private CalculadoraDescuento calculadora;
+src/cafeteria/controlador/PedidoController.java,26,    private Repositorio<Pedido> repositorio;
+src/cafeteria/controlador/PedidoController.java,27,
+src/cafeteria/controlador/PedidoController.java,28,    // Recibe el repositorio por el constructor: el controlador depende de la interfaz
+src/cafeteria/controlador/PedidoController.java,29,"    // Repositorio y no de SQLite (principio de inversión de dependencias, SOLID)"
+src/cafeteria/controlador/PedidoController.java,30,    public PedidoController(Repositorio<Pedido> repositorio) {
+src/cafeteria/controlador/PedidoController.java,31,        this.repositorio = repositorio;
+src/cafeteria/controlador/PedidoController.java,32,        calculadora = new CalculadoraDescuento();
+src/cafeteria/controlador/PedidoController.java,33,        cargarMenu();
+src/cafeteria/controlador/PedidoController.java,34,        cargarReglas();
+src/cafeteria/controlador/PedidoController.java,35,    }
+src/cafeteria/controlador/PedidoController.java,36,
+src/cafeteria/controlador/PedidoController.java,37,    // Productos de la cafetería: la lista guarda objetos Bebida y Comida como Producto (polimorfismo)
+src/cafeteria/controlador/PedidoController.java,38,    private void cargarMenu() {
+src/cafeteria/controlador/PedidoController.java,39,        menu = new ArrayList<>();
+src/cafeteria/controlador/PedidoController.java,40,"        menu.add(new Bebida(""Café americano"", 2.50, ""Mediano""));"
+src/cafeteria/controlador/PedidoController.java,41,"        menu.add(new Bebida(""Capuchino"", 3.80, ""Grande""));"
+src/cafeteria/controlador/PedidoController.java,42,"        menu.add(new Bebida(""Jugo natural"", 3.00, ""Mediano""));"
+src/cafeteria/controlador/PedidoController.java,43,"        menu.add(new Comida(""Pandebono"", 1.50, true));"
+src/cafeteria/controlador/PedidoController.java,44,"        menu.add(new Comida(""Sándwich de pollo"", 6.00, true));"
+src/cafeteria/controlador/PedidoController.java,45,"        menu.add(new Comida(""Torta de chocolate"", 4.20, false));"
+src/cafeteria/controlador/PedidoController.java,46,    }
+src/cafeteria/controlador/PedidoController.java,47,
+src/cafeteria/controlador/PedidoController.java,48,    // Reglas de descuento disponibles (cada una es una lambda definida en Descuentos)
+src/cafeteria/controlador/PedidoController.java,49,    private void cargarReglas() {
+src/cafeteria/controlador/PedidoController.java,50,        reglas = new LinkedHashMap<>();
+src/cafeteria/controlador/PedidoController.java,51,"        reglas.put(""15 % si el total es mayor a $10"", Descuentos.POR_MONTO);"
+src/cafeteria/controlador/PedidoController.java,52,"        reglas.put(""10 % estudiante"", Descuentos.ESTUDIANTE);"
+src/cafeteria/controlador/PedidoController.java,53,"        reglas.put(""Sin descuento"", Descuentos.NINGUNO);"
 src/cafeteria/controlador/PedidoController.java,54,    }
 src/cafeteria/controlador/PedidoController.java,55,
-src/cafeteria/controlador/PedidoController.java,56,    public String[] getNombresReglas() {
-src/cafeteria/controlador/PedidoController.java,57,        return reglas.keySet().toArray(new String[0]);
+src/cafeteria/controlador/PedidoController.java,56,    public List<Producto> getMenu() {
+src/cafeteria/controlador/PedidoController.java,57,        return menu;
 src/cafeteria/controlador/PedidoController.java,58,    }
 src/cafeteria/controlador/PedidoController.java,59,
-src/cafeteria/controlador/PedidoController.java,60,    // Convierte el texto del JTextField en número y revisa que sea válido
-src/cafeteria/controlador/PedidoController.java,61,    public double leerMonto(String texto) {
-src/cafeteria/controlador/PedidoController.java,62,        if (texto.isBlank()) {
-src/cafeteria/controlador/PedidoController.java,63,"            throw new IllegalArgumentException(""Ingrese el monto total del pedido."");"
-src/cafeteria/controlador/PedidoController.java,64,        }
-src/cafeteria/controlador/PedidoController.java,65,"        double monto = Double.parseDouble(texto.trim().replace("","", "".""));  // Puede lanzar NumberFormatException"
-src/cafeteria/controlador/PedidoController.java,66,        if (monto < 0) {
-src/cafeteria/controlador/PedidoController.java,67,"            throw new IllegalArgumentException(""El monto no puede ser negativo."");"
+src/cafeteria/controlador/PedidoController.java,60,    public String[] getNombresReglas() {
+src/cafeteria/controlador/PedidoController.java,61,        return reglas.keySet().toArray(new String[0]);
+src/cafeteria/controlador/PedidoController.java,62,    }
+src/cafeteria/controlador/PedidoController.java,63,
+src/cafeteria/controlador/PedidoController.java,64,    // Convierte el texto del JTextField en número y revisa que sea válido
+src/cafeteria/controlador/PedidoController.java,65,    public double leerMonto(String texto) {
+src/cafeteria/controlador/PedidoController.java,66,        if (texto.isBlank()) {
+src/cafeteria/controlador/PedidoController.java,67,"            throw new IllegalArgumentException(""Ingrese el monto total del pedido."");"
 src/cafeteria/controlador/PedidoController.java,68,        }
-src/cafeteria/controlador/PedidoController.java,69,        return monto;
-src/cafeteria/controlador/PedidoController.java,70,    }
-src/cafeteria/controlador/PedidoController.java,71,
-src/cafeteria/controlador/PedidoController.java,72,    // Aplica la regla (lambda) escogida y arma el mensaje con el resultado
-src/cafeteria/controlador/PedidoController.java,73,"    public String calcular(double monto, String nombreRegla) {"
-src/cafeteria/controlador/PedidoController.java,74,        ReglaDescuento regla = reglas.get(nombreRegla);
-src/cafeteria/controlador/PedidoController.java,75,"        double descuento = calculadora.calcularDescuento(monto, regla);"
-src/cafeteria/controlador/PedidoController.java,76,"        double totalFinal = calculadora.calcularTotalFinal(monto, regla);"
-src/cafeteria/controlador/PedidoController.java,77,
-src/cafeteria/controlador/PedidoController.java,78,"        return ""Monto del pedido: $"" + String.format(""%.2f"", monto)"
-src/cafeteria/controlador/PedidoController.java,79,"                + ""\nRegla aplicada: "" + nombreRegla"
-src/cafeteria/controlador/PedidoController.java,80,"                + ""\nDescuento: -$"" + String.format(""%.2f"", descuento)"
-src/cafeteria/controlador/PedidoController.java,81,"                + ""\nTOTAL A PAGAR: $"" + String.format(""%.2f"", totalFinal);"
-src/cafeteria/controlador/PedidoController.java,82,    }
-src/cafeteria/controlador/PedidoController.java,83,
-src/cafeteria/controlador/PedidoController.java,84,    // Prueba la conexión a la base de datos (se llama al iniciar la aplicación)
-src/cafeteria/controlador/PedidoController.java,85,"    public String verificarConexion() throws ClassNotFoundException, SQLException {"
-src/cafeteria/controlador/PedidoController.java,86,        return conexionBD.verificarConexion();
+src/cafeteria/controlador/PedidoController.java,69,"        double monto = Double.parseDouble(texto.trim().replace("","", "".""));  // Puede lanzar NumberFormatException"
+src/cafeteria/controlador/PedidoController.java,70,        if (monto <= 0) {
+src/cafeteria/controlador/PedidoController.java,71,"            throw new IllegalArgumentException(""El monto debe ser mayor que cero."");"
+src/cafeteria/controlador/PedidoController.java,72,        }
+src/cafeteria/controlador/PedidoController.java,73,        return monto;
+src/cafeteria/controlador/PedidoController.java,74,    }
+src/cafeteria/controlador/PedidoController.java,75,
+src/cafeteria/controlador/PedidoController.java,76,    // --- Conexión al iniciar ---
+src/cafeteria/controlador/PedidoController.java,77,"    public String verificarConexion() throws ClassNotFoundException, SQLException {"
+src/cafeteria/controlador/PedidoController.java,78,        return ConexionBD.inicializar();
+src/cafeteria/controlador/PedidoController.java,79,    }
+src/cafeteria/controlador/PedidoController.java,80,
+src/cafeteria/controlador/PedidoController.java,81,    // Aplica la regla (lambda) escogida al monto y devuelve el pedido calculado
+src/cafeteria/controlador/PedidoController.java,82,"    public Pedido calcular(int id, double monto, String nombreRegla) {"
+src/cafeteria/controlador/PedidoController.java,83,        ReglaDescuento regla = reglas.get(nombreRegla);
+src/cafeteria/controlador/PedidoController.java,84,"        double descuento = calculadora.calcularDescuento(monto, regla);"
+src/cafeteria/controlador/PedidoController.java,85,"        double totalFinal = calculadora.calcularTotalFinal(monto, regla);"
+src/cafeteria/controlador/PedidoController.java,86,"        return new Pedido(id, monto, nombreRegla, descuento, totalFinal);"
 src/cafeteria/controlador/PedidoController.java,87,    }
 src/cafeteria/controlador/PedidoController.java,88,
-src/cafeteria/controlador/PedidoController.java,89,    // Guarda el pedido calculado en la base de datos
-src/cafeteria/controlador/PedidoController.java,90,"    public void guardarPedido(double monto, String nombreRegla) throws ClassNotFoundException, SQLException {"
-src/cafeteria/controlador/PedidoController.java,91,        ReglaDescuento regla = reglas.get(nombreRegla);
-src/cafeteria/controlador/PedidoController.java,92,"        double descuento = calculadora.calcularDescuento(monto, regla);"
-src/cafeteria/controlador/PedidoController.java,93,"        double totalFinal = calculadora.calcularTotalFinal(monto, regla);"
-src/cafeteria/controlador/PedidoController.java,94,"        conexionBD.guardarPedido(monto, nombreRegla, descuento, totalFinal);"
-src/cafeteria/controlador/PedidoController.java,95,    }
-src/cafeteria/controlador/PedidoController.java,96,}
-src/cafeteria/datos/ConexionBD.java,1,package cafeteria.datos;
-src/cafeteria/datos/ConexionBD.java,2,
-src/cafeteria/datos/ConexionBD.java,3,import java.sql.Connection;
-src/cafeteria/datos/ConexionBD.java,4,import java.sql.DriverManager;
-src/cafeteria/datos/ConexionBD.java,5,import java.sql.PreparedStatement;
-src/cafeteria/datos/ConexionBD.java,6,import java.sql.ResultSet;
-src/cafeteria/datos/ConexionBD.java,7,import java.sql.SQLException;
-src/cafeteria/datos/ConexionBD.java,8,import java.sql.Statement;
-src/cafeteria/datos/ConexionBD.java,9,
-src/cafeteria/datos/ConexionBD.java,10,// Capa de datos: todo lo relacionado con JDBC está en esta clase.
-src/cafeteria/datos/ConexionBD.java,11,// Los métodos lanzan las excepciones para que la ventana muestre el mensaje.
-src/cafeteria/datos/ConexionBD.java,12,public class ConexionBD {
-src/cafeteria/datos/ConexionBD.java,13,
-src/cafeteria/datos/ConexionBD.java,14,    // --- 1. Datos de conexión (MySQL de XAMPP) ---
-src/cafeteria/datos/ConexionBD.java,15,"    private static final String DRIVER = ""com.mysql.cj.jdbc.Driver"";"
-src/cafeteria/datos/ConexionBD.java,16,"    private static final String URL = ""jdbc:mysql://localhost:3306/cafeteria"";"
-src/cafeteria/datos/ConexionBD.java,17,"    private static final String USUARIO = ""root"";"
-src/cafeteria/datos/ConexionBD.java,18,"    private static final String CONTRASENA = """";"
-src/cafeteria/datos/ConexionBD.java,19,
-src/cafeteria/datos/ConexionBD.java,20,    // --- 2. Abre una conexión nueva ---
-src/cafeteria/datos/ConexionBD.java,21,"    private Connection obtenerConexion() throws ClassNotFoundException, SQLException {"
-src/cafeteria/datos/ConexionBD.java,22,        Class.forName(DRIVER);   // Si falta el .jar del driver lanza ClassNotFoundException
-src/cafeteria/datos/ConexionBD.java,23,"        return DriverManager.getConnection(URL, USUARIO, CONTRASENA);"
-src/cafeteria/datos/ConexionBD.java,24,    }
-src/cafeteria/datos/ConexionBD.java,25,
-src/cafeteria/datos/ConexionBD.java,26,    // --- 3. Se llama al iniciar la aplicación ---
-src/cafeteria/datos/ConexionBD.java,27,    // Prueba la conexión con una consulta simple y crea la tabla de pedidos si no existe.
-src/cafeteria/datos/ConexionBD.java,28,"    public String verificarConexion() throws ClassNotFoundException, SQLException {"
-src/cafeteria/datos/ConexionBD.java,29,"        // try-with-resources: Connection, Statement y ResultSet se cierran solos"
-src/cafeteria/datos/ConexionBD.java,30,        try (Connection conexion = obtenerConexion();
-src/cafeteria/datos/ConexionBD.java,31,             Statement sentencia = conexion.createStatement()) {
-src/cafeteria/datos/ConexionBD.java,32,
-src/cafeteria/datos/ConexionBD.java,33,"            sentencia.executeUpdate(""CREATE TABLE IF NOT EXISTS pedidos ("""
-src/cafeteria/datos/ConexionBD.java,34,"                    + ""id INT AUTO_INCREMENT PRIMARY KEY, """
-src/cafeteria/datos/ConexionBD.java,35,"                    + ""monto DECIMAL(10,2) NOT NULL, """
-src/cafeteria/datos/ConexionBD.java,36,"                    + ""regla VARCHAR(60) NOT NULL, """
-src/cafeteria/datos/ConexionBD.java,37,"                    + ""descuento DECIMAL(10,2) NOT NULL, """
-src/cafeteria/datos/ConexionBD.java,38,"                    + ""total_final DECIMAL(10,2) NOT NULL, """
-src/cafeteria/datos/ConexionBD.java,39,"                    + ""fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"");"
-src/cafeteria/datos/ConexionBD.java,40,
-src/cafeteria/datos/ConexionBD.java,41,"            try (ResultSet resultado = sentencia.executeQuery(""SELECT COUNT(*) FROM pedidos"")) {"
-src/cafeteria/datos/ConexionBD.java,42,                resultado.next();
-src/cafeteria/datos/ConexionBD.java,43,"                return ""Conexión exitosa a la base de datos 'cafeteria' (MySQL)."""
-src/cafeteria/datos/ConexionBD.java,44,"                        + ""\nPedidos guardados hasta ahora: "" + resultado.getInt(1);"
-src/cafeteria/datos/ConexionBD.java,45,            }
-src/cafeteria/datos/ConexionBD.java,46,        }
-src/cafeteria/datos/ConexionBD.java,47,    }
-src/cafeteria/datos/ConexionBD.java,48,
-src/cafeteria/datos/ConexionBD.java,49,    // --- 4. Guarda un pedido con PreparedStatement (evita inyección SQL) ---
-src/cafeteria/datos/ConexionBD.java,50,"    public void guardarPedido(double monto, String regla, double descuento, double totalFinal)"
-src/cafeteria/datos/ConexionBD.java,51,"            throws ClassNotFoundException, SQLException {"
-src/cafeteria/datos/ConexionBD.java,52,"        String sql = ""INSERT INTO pedidos (monto, regla, descuento, total_final) VALUES (?, ?, ?, ?)"";"
-src/cafeteria/datos/ConexionBD.java,53,        try (Connection conexion = obtenerConexion();
-src/cafeteria/datos/ConexionBD.java,54,             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-src/cafeteria/datos/ConexionBD.java,55,"            sentencia.setDouble(1, monto);"
-src/cafeteria/datos/ConexionBD.java,56,"            sentencia.setString(2, regla);"
-src/cafeteria/datos/ConexionBD.java,57,"            sentencia.setDouble(3, descuento);"
-src/cafeteria/datos/ConexionBD.java,58,"            sentencia.setDouble(4, totalFinal);"
-src/cafeteria/datos/ConexionBD.java,59,            sentencia.executeUpdate();
-src/cafeteria/datos/ConexionBD.java,60,        }
-src/cafeteria/datos/ConexionBD.java,61,    }
-src/cafeteria/datos/ConexionBD.java,62,}
+src/cafeteria/controlador/PedidoController.java,89,    // --- CREATE: calcula el descuento con la lambda y guarda el pedido ---
+src/cafeteria/controlador/PedidoController.java,90,"    public Pedido crearPedido(double monto, String nombreRegla) throws SQLException {"
+src/cafeteria/controlador/PedidoController.java,91,"        Pedido pedido = calcular(repositorio.siguienteId(), monto, nombreRegla);"
+src/cafeteria/controlador/PedidoController.java,92,        repositorio.guardar(pedido);
+src/cafeteria/controlador/PedidoController.java,93,        return pedido;
+src/cafeteria/controlador/PedidoController.java,94,    }
+src/cafeteria/controlador/PedidoController.java,95,
+src/cafeteria/controlador/PedidoController.java,96,    // --- READ ---
+src/cafeteria/controlador/PedidoController.java,97,    public List<Pedido> listarPedidos() throws SQLException {
+src/cafeteria/controlador/PedidoController.java,98,        return repositorio.listar();
+src/cafeteria/controlador/PedidoController.java,99,    }
+src/cafeteria/controlador/PedidoController.java,100,
+src/cafeteria/controlador/PedidoController.java,101,    // --- UPDATE: cambia el monto o la regla y vuelve a aplicar la lambda ---
+src/cafeteria/controlador/PedidoController.java,102,"    public Pedido actualizarPedido(int id, double monto, String nombreRegla) throws SQLException {"
+src/cafeteria/controlador/PedidoController.java,103,        Pedido pedido = repositorio.buscarPorId(id)
+src/cafeteria/controlador/PedidoController.java,104,"                .orElseThrow(() -> new IllegalArgumentException(""El pedido "" + id + "" ya no existe.""));"
+src/cafeteria/controlador/PedidoController.java,105,        ReglaDescuento regla = reglas.get(nombreRegla);
+src/cafeteria/controlador/PedidoController.java,106,"        pedido.actualizar(monto, nombreRegla,"
+src/cafeteria/controlador/PedidoController.java,107,"                calculadora.calcularDescuento(monto, regla),"
+src/cafeteria/controlador/PedidoController.java,108,"                calculadora.calcularTotalFinal(monto, regla));"
+src/cafeteria/controlador/PedidoController.java,109,        repositorio.guardar(pedido);
+src/cafeteria/controlador/PedidoController.java,110,        return pedido;
+src/cafeteria/controlador/PedidoController.java,111,    }
+src/cafeteria/controlador/PedidoController.java,112,
+src/cafeteria/controlador/PedidoController.java,113,    // --- DELETE ---
+src/cafeteria/controlador/PedidoController.java,114,    public void eliminarPedido(int id) throws SQLException {
+src/cafeteria/controlador/PedidoController.java,115,        repositorio.eliminar(id);
+src/cafeteria/controlador/PedidoController.java,116,    }
+src/cafeteria/controlador/PedidoController.java,117,
+src/cafeteria/controlador/PedidoController.java,118,    // Texto con el resultado de un pedido para mostrar en el JTextArea
+src/cafeteria/controlador/PedidoController.java,119,    public String describir(Pedido p) {
+src/cafeteria/controlador/PedidoController.java,120,"        return ""Pedido #"" + p.getId() + "" ("" + p.getFecha() + "")"""
+src/cafeteria/controlador/PedidoController.java,121,"                + ""\nMonto del pedido: $"" + String.format(""%.2f"", p.getMonto())"
+src/cafeteria/controlador/PedidoController.java,122,"                + ""\nRegla aplicada: "" + p.getRegla()"
+src/cafeteria/controlador/PedidoController.java,123,"                + ""\nDescuento: -$"" + String.format(""%.2f"", p.getDescuento())"
+src/cafeteria/controlador/PedidoController.java,124,"                + ""\nTOTAL A PAGAR: $"" + String.format(""%.2f"", p.getTotalFinal());"
+src/cafeteria/controlador/PedidoController.java,125,    }
+src/cafeteria/controlador/PedidoController.java,126,
+src/cafeteria/controlador/PedidoController.java,127,    // Resumen de ventas usando streams y referencias a métodos (programación funcional)
+src/cafeteria/controlador/PedidoController.java,128,    public String resumen(List<Pedido> pedidos) {
+src/cafeteria/controlador/PedidoController.java,129,        double vendido = pedidos.stream().mapToDouble(Pedido::getTotalFinal).sum();
+src/cafeteria/controlador/PedidoController.java,130,        double descontado = pedidos.stream().mapToDouble(Pedido::getDescuento).sum();
+src/cafeteria/controlador/PedidoController.java,131,        long conDescuento = pedidos.stream().filter(p -> p.getDescuento() > 0).count();
+src/cafeteria/controlador/PedidoController.java,132,"        return ""Pedidos: "" + pedidos.size()"
+src/cafeteria/controlador/PedidoController.java,133,"                + ""   |   Con descuento: "" + conDescuento"
+src/cafeteria/controlador/PedidoController.java,134,"                + ""   |   Total vendido: $"" + String.format(""%.2f"", vendido)"
+src/cafeteria/controlador/PedidoController.java,135,"                + ""   |   Total descontado: $"" + String.format(""%.2f"", descontado);"
+src/cafeteria/controlador/PedidoController.java,136,    }
+src/cafeteria/controlador/PedidoController.java,137,}
 src/cafeteria/vista/VentanaCafeteria.java,1,package cafeteria.vista;
 src/cafeteria/vista/VentanaCafeteria.java,2,
 src/cafeteria/vista/VentanaCafeteria.java,3,import cafeteria.controlador.PedidoController;
-src/cafeteria/vista/VentanaCafeteria.java,4,import cafeteria.modelo.Producto;
-src/cafeteria/vista/VentanaCafeteria.java,5,
-src/cafeteria/vista/VentanaCafeteria.java,6,"import javax.swing.*;               // JFrame, JPanel, JTextField, JButton, JTextArea..."
-src/cafeteria/vista/VentanaCafeteria.java,7,"import java.awt.*;                  // Layouts, colores y fuentes"
-src/cafeteria/vista/VentanaCafeteria.java,8,import java.awt.event.ActionEvent;
-src/cafeteria/vista/VentanaCafeteria.java,9,import java.awt.event.ActionListener;
-src/cafeteria/vista/VentanaCafeteria.java,10,import java.sql.SQLException;
-src/cafeteria/vista/VentanaCafeteria.java,11,
-src/cafeteria/vista/VentanaCafeteria.java,12,// Ventana principal de la cafetería.
-src/cafeteria/vista/VentanaCafeteria.java,13,// Extiende JFrame e implementa ActionListener para atender los clics de los botones.
-src/cafeteria/vista/VentanaCafeteria.java,14,public class VentanaCafeteria extends JFrame implements ActionListener {
+src/cafeteria/vista/VentanaCafeteria.java,4,import cafeteria.modelo.Pedido;
+src/cafeteria/vista/VentanaCafeteria.java,5,import cafeteria.modelo.Producto;
+src/cafeteria/vista/VentanaCafeteria.java,6,
+src/cafeteria/vista/VentanaCafeteria.java,7,"import javax.swing.*;                        // JFrame, JPanel, JTextField, JButton, JTextArea, JTable..."
+src/cafeteria/vista/VentanaCafeteria.java,8,import javax.swing.table.DefaultTableModel;
+src/cafeteria/vista/VentanaCafeteria.java,9,"import java.awt.*;                           // Layouts, colores y fuentes"
+src/cafeteria/vista/VentanaCafeteria.java,10,import java.awt.event.ActionEvent;
+src/cafeteria/vista/VentanaCafeteria.java,11,import java.awt.event.ActionListener;
+src/cafeteria/vista/VentanaCafeteria.java,12,import java.sql.SQLException;
+src/cafeteria/vista/VentanaCafeteria.java,13,import java.util.List;
+src/cafeteria/vista/VentanaCafeteria.java,14,import java.util.Locale;
 src/cafeteria/vista/VentanaCafeteria.java,15,
-src/cafeteria/vista/VentanaCafeteria.java,16,    // --- Componentes ---
-src/cafeteria/vista/VentanaCafeteria.java,17,    private JComboBox<Producto> cmbProductos;
-src/cafeteria/vista/VentanaCafeteria.java,18,    private JButton btnAgregar;
-src/cafeteria/vista/VentanaCafeteria.java,19,    private JTextField txtMonto;
-src/cafeteria/vista/VentanaCafeteria.java,20,    private JComboBox<String> cmbDescuento;
-src/cafeteria/vista/VentanaCafeteria.java,21,    private JButton btnCalcular;
-src/cafeteria/vista/VentanaCafeteria.java,22,    private JButton btnLimpiar;
-src/cafeteria/vista/VentanaCafeteria.java,23,    private JTextArea areaResultados;
-src/cafeteria/vista/VentanaCafeteria.java,24,
-src/cafeteria/vista/VentanaCafeteria.java,25,    // Controlador (patrón MVC)
-src/cafeteria/vista/VentanaCafeteria.java,26,    private PedidoController controller;
-src/cafeteria/vista/VentanaCafeteria.java,27,
-src/cafeteria/vista/VentanaCafeteria.java,28,    public VentanaCafeteria() {
-src/cafeteria/vista/VentanaCafeteria.java,29,        controller = new PedidoController();
-src/cafeteria/vista/VentanaCafeteria.java,30,        configurarVentana();
-src/cafeteria/vista/VentanaCafeteria.java,31,        inicializarComponentes();
-src/cafeteria/vista/VentanaCafeteria.java,32,"        verificarConexion();   // Al iniciar, intenta conectarse a la base de datos"
-src/cafeteria/vista/VentanaCafeteria.java,33,    }
-src/cafeteria/vista/VentanaCafeteria.java,34,
-src/cafeteria/vista/VentanaCafeteria.java,35,    // 0. Intento de conexión JDBC al iniciar: el resultado o el error se muestra en el JTextArea
-src/cafeteria/vista/VentanaCafeteria.java,36,    private void verificarConexion() {
-src/cafeteria/vista/VentanaCafeteria.java,37,        try {
-src/cafeteria/vista/VentanaCafeteria.java,38,            mostrar(controller.verificarConexion());
-src/cafeteria/vista/VentanaCafeteria.java,39,
-src/cafeteria/vista/VentanaCafeteria.java,40,        } catch (ClassNotFoundException ex) {
-src/cafeteria/vista/VentanaCafeteria.java,41,"            mostrar(""ERROR: no se encontró el driver JDBC ("" + ex.getMessage() + "")."""
-src/cafeteria/vista/VentanaCafeteria.java,42,"                    + ""\nAgregue mysql-connector-j-8.4.0.jar a las librerías del proyecto."""
-src/cafeteria/vista/VentanaCafeteria.java,43,"                    + ""\nLa calculadora funciona, pero los pedidos no se guardarán."");"
-src/cafeteria/vista/VentanaCafeteria.java,44,
-src/cafeteria/vista/VentanaCafeteria.java,45,        } catch (SQLException ex) {
-src/cafeteria/vista/VentanaCafeteria.java,46,"            mostrar(""ERROR de conexión a la base de datos: "" + ex.getMessage()"
-src/cafeteria/vista/VentanaCafeteria.java,47,"                    + ""\nSQLState: "" + ex.getSQLState() + "" | Código: "" + ex.getErrorCode()"
-src/cafeteria/vista/VentanaCafeteria.java,48,"                    + ""\nRevise que MySQL esté encendido en XAMPP y que exista la base de datos 'cafeteria'."""
-src/cafeteria/vista/VentanaCafeteria.java,49,"                    + ""\nLa calculadora funciona, pero los pedidos no se guardarán."");"
-src/cafeteria/vista/VentanaCafeteria.java,50,        }
-src/cafeteria/vista/VentanaCafeteria.java,51,    }
-src/cafeteria/vista/VentanaCafeteria.java,52,
-src/cafeteria/vista/VentanaCafeteria.java,53,    // 1. Configuración general de la ventana
-src/cafeteria/vista/VentanaCafeteria.java,54,    private void configurarVentana() {
-src/cafeteria/vista/VentanaCafeteria.java,55,"        setTitle(""Cafetería - Cálculo de descuentos"");"
-src/cafeteria/vista/VentanaCafeteria.java,56,"        setSize(560, 520);"
-src/cafeteria/vista/VentanaCafeteria.java,57,        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-src/cafeteria/vista/VentanaCafeteria.java,58,        setLocationRelativeTo(null);
-src/cafeteria/vista/VentanaCafeteria.java,59,"        setLayout(new BorderLayout(10, 10));"
-src/cafeteria/vista/VentanaCafeteria.java,60,"        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));"
-src/cafeteria/vista/VentanaCafeteria.java,61,    }
-src/cafeteria/vista/VentanaCafeteria.java,62,
-src/cafeteria/vista/VentanaCafeteria.java,63,    // 2. Creación y organización de los componentes
-src/cafeteria/vista/VentanaCafeteria.java,64,    private void inicializarComponentes() {
-src/cafeteria/vista/VentanaCafeteria.java,65,        // Norte: título
-src/cafeteria/vista/VentanaCafeteria.java,66,"        JLabel lblTitulo = new JLabel(""Cafetería IU Digital - Pedidos"", SwingConstants.CENTER);"
-src/cafeteria/vista/VentanaCafeteria.java,67,"        lblTitulo.setFont(new Font(""Arial"", Font.BOLD, 18));"
-src/cafeteria/vista/VentanaCafeteria.java,68,"        add(lblTitulo, BorderLayout.NORTH);"
-src/cafeteria/vista/VentanaCafeteria.java,69,
-src/cafeteria/vista/VentanaCafeteria.java,70,        // Panel del pedido: etiquetas a la izquierda y campos a la derecha (GridLayout)
-src/cafeteria/vista/VentanaCafeteria.java,71,"        JPanel panelPedido = new JPanel(new BorderLayout(10, 0));"
-src/cafeteria/vista/VentanaCafeteria.java,72,"        panelPedido.setBorder(BorderFactory.createTitledBorder(""Pedido""));"
+src/cafeteria/vista/VentanaCafeteria.java,16,// Ventana principal de la cafetería.
+src/cafeteria/vista/VentanaCafeteria.java,17,// Extiende JFrame e implementa ActionListener para atender los clics de los botones.
+src/cafeteria/vista/VentanaCafeteria.java,18,public class VentanaCafeteria extends JFrame implements ActionListener {
+src/cafeteria/vista/VentanaCafeteria.java,19,
+src/cafeteria/vista/VentanaCafeteria.java,20,    // --- Componentes del formulario ---
+src/cafeteria/vista/VentanaCafeteria.java,21,    private JComboBox<Producto> cmbProductos;
+src/cafeteria/vista/VentanaCafeteria.java,22,    private JButton btnAgregar;
+src/cafeteria/vista/VentanaCafeteria.java,23,    private JTextField txtMonto;
+src/cafeteria/vista/VentanaCafeteria.java,24,    private JComboBox<String> cmbDescuento;
+src/cafeteria/vista/VentanaCafeteria.java,25,
+src/cafeteria/vista/VentanaCafeteria.java,26,    // --- Botones del CRUD ---
+src/cafeteria/vista/VentanaCafeteria.java,27,    private JButton btnCalcular;     // Create: calcula el descuento y guarda el pedido
+src/cafeteria/vista/VentanaCafeteria.java,28,    private JButton btnActualizar;   // Update
+src/cafeteria/vista/VentanaCafeteria.java,29,    private JButton btnEliminar;     // Delete
+src/cafeteria/vista/VentanaCafeteria.java,30,    private JButton btnLimpiar;
+src/cafeteria/vista/VentanaCafeteria.java,31,
+src/cafeteria/vista/VentanaCafeteria.java,32,    // --- Tabla de pedidos (Read) y área de resultados ---
+src/cafeteria/vista/VentanaCafeteria.java,33,    private DefaultTableModel modeloTabla;
+src/cafeteria/vista/VentanaCafeteria.java,34,    private JTable tablaPedidos;
+src/cafeteria/vista/VentanaCafeteria.java,35,    private JLabel lblResumen;
+src/cafeteria/vista/VentanaCafeteria.java,36,    private JTextArea areaResultados;
+src/cafeteria/vista/VentanaCafeteria.java,37,
+src/cafeteria/vista/VentanaCafeteria.java,38,    private Integer idSeleccionado = null;   // Pedido escogido en la tabla
+src/cafeteria/vista/VentanaCafeteria.java,39,    private boolean conectado = false;       // true si la base de datos respondió al iniciar
+src/cafeteria/vista/VentanaCafeteria.java,40,
+src/cafeteria/vista/VentanaCafeteria.java,41,    // Controlador (patrón MVC)
+src/cafeteria/vista/VentanaCafeteria.java,42,    private PedidoController controller;
+src/cafeteria/vista/VentanaCafeteria.java,43,
+src/cafeteria/vista/VentanaCafeteria.java,44,    public VentanaCafeteria(PedidoController controller) {
+src/cafeteria/vista/VentanaCafeteria.java,45,        this.controller = controller;
+src/cafeteria/vista/VentanaCafeteria.java,46,        configurarVentana();
+src/cafeteria/vista/VentanaCafeteria.java,47,        inicializarComponentes();
+src/cafeteria/vista/VentanaCafeteria.java,48,"        verificarConexion();   // Al iniciar, intenta conectarse a la base de datos"
+src/cafeteria/vista/VentanaCafeteria.java,49,        refrescarTabla();
+src/cafeteria/vista/VentanaCafeteria.java,50,    }
+src/cafeteria/vista/VentanaCafeteria.java,51,
+src/cafeteria/vista/VentanaCafeteria.java,52,    // 1. Configuración general de la ventana
+src/cafeteria/vista/VentanaCafeteria.java,53,    private void configurarVentana() {
+src/cafeteria/vista/VentanaCafeteria.java,54,"        setTitle(""Cafetería - Cálculo de descuentos y pedidos"");"
+src/cafeteria/vista/VentanaCafeteria.java,55,"        setSize(820, 680);"
+src/cafeteria/vista/VentanaCafeteria.java,56,        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+src/cafeteria/vista/VentanaCafeteria.java,57,        setLocationRelativeTo(null);
+src/cafeteria/vista/VentanaCafeteria.java,58,"        setLayout(new BorderLayout(10, 10));"
+src/cafeteria/vista/VentanaCafeteria.java,59,"        ((JPanel) getContentPane()).setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));"
+src/cafeteria/vista/VentanaCafeteria.java,60,        // Botones de los diálogos de confirmación en español
+src/cafeteria/vista/VentanaCafeteria.java,61,"        UIManager.put(""OptionPane.yesButtonText"", ""Sí"");"
+src/cafeteria/vista/VentanaCafeteria.java,62,"        UIManager.put(""OptionPane.noButtonText"", ""No"");"
+src/cafeteria/vista/VentanaCafeteria.java,63,    }
+src/cafeteria/vista/VentanaCafeteria.java,64,
+src/cafeteria/vista/VentanaCafeteria.java,65,    // 2. Creación y organización de los componentes
+src/cafeteria/vista/VentanaCafeteria.java,66,    private void inicializarComponentes() {
+src/cafeteria/vista/VentanaCafeteria.java,67,        // Norte: título
+src/cafeteria/vista/VentanaCafeteria.java,68,"        JLabel lblTitulo = new JLabel(""Cafetería IU Digital - Pedidos"", SwingConstants.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,69,"        lblTitulo.setFont(new Font(""Arial"", Font.BOLD, 18));"
+src/cafeteria/vista/VentanaCafeteria.java,70,"        add(lblTitulo, BorderLayout.NORTH);"
+src/cafeteria/vista/VentanaCafeteria.java,71,
+src/cafeteria/vista/VentanaCafeteria.java,72,        // Formulario: etiquetas a la izquierda y campos a la derecha (GridLayout)
 src/cafeteria/vista/VentanaCafeteria.java,73,"        JPanel panelEtiquetas = new JPanel(new GridLayout(3, 1, 5, 5));"
 src/cafeteria/vista/VentanaCafeteria.java,74,"        JPanel panelCampos = new JPanel(new GridLayout(3, 1, 5, 5));"
 src/cafeteria/vista/VentanaCafeteria.java,75,
-src/cafeteria/vista/VentanaCafeteria.java,76,        // Fila 1: producto + botón para sumarlo al monto
-src/cafeteria/vista/VentanaCafeteria.java,77,"        panelEtiquetas.add(new JLabel(""Producto:""));"
-src/cafeteria/vista/VentanaCafeteria.java,78,        cmbProductos = new JComboBox<>(controller.getMenu().toArray(new Producto[0]));
-src/cafeteria/vista/VentanaCafeteria.java,79,"        btnAgregar = new JButton(""Agregar"");"
-src/cafeteria/vista/VentanaCafeteria.java,80,"        JPanel filaProducto = new JPanel(new BorderLayout(5, 0));"
-src/cafeteria/vista/VentanaCafeteria.java,81,"        filaProducto.add(cmbProductos, BorderLayout.CENTER);"
-src/cafeteria/vista/VentanaCafeteria.java,82,"        filaProducto.add(btnAgregar, BorderLayout.EAST);"
-src/cafeteria/vista/VentanaCafeteria.java,83,        panelCampos.add(filaProducto);
-src/cafeteria/vista/VentanaCafeteria.java,84,
-src/cafeteria/vista/VentanaCafeteria.java,85,"        // Fila 2: monto total (se puede escribir o se llena con ""Agregar"")"
-src/cafeteria/vista/VentanaCafeteria.java,86,"        panelEtiquetas.add(new JLabel(""Monto total ($):""));"
-src/cafeteria/vista/VentanaCafeteria.java,87,        txtMonto = new JTextField();
-src/cafeteria/vista/VentanaCafeteria.java,88,        panelCampos.add(txtMonto);
-src/cafeteria/vista/VentanaCafeteria.java,89,
-src/cafeteria/vista/VentanaCafeteria.java,90,        // Fila 3: tipo de descuento
-src/cafeteria/vista/VentanaCafeteria.java,91,"        panelEtiquetas.add(new JLabel(""Descuento:""));"
-src/cafeteria/vista/VentanaCafeteria.java,92,        cmbDescuento = new JComboBox<>(controller.getNombresReglas());
-src/cafeteria/vista/VentanaCafeteria.java,93,        panelCampos.add(cmbDescuento);
-src/cafeteria/vista/VentanaCafeteria.java,94,
-src/cafeteria/vista/VentanaCafeteria.java,95,"        panelPedido.add(panelEtiquetas, BorderLayout.WEST);"
-src/cafeteria/vista/VentanaCafeteria.java,96,"        panelPedido.add(panelCampos, BorderLayout.CENTER);"
-src/cafeteria/vista/VentanaCafeteria.java,97,
-src/cafeteria/vista/VentanaCafeteria.java,98,        // Resultados: JTextArea con barra de desplazamiento
-src/cafeteria/vista/VentanaCafeteria.java,99,        areaResultados = new JTextArea();
-src/cafeteria/vista/VentanaCafeteria.java,100,        areaResultados.setEditable(false);
-src/cafeteria/vista/VentanaCafeteria.java,101,        areaResultados.setLineWrap(true);
-src/cafeteria/vista/VentanaCafeteria.java,102,        areaResultados.setWrapStyleWord(true);
-src/cafeteria/vista/VentanaCafeteria.java,103,"        areaResultados.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));"
-src/cafeteria/vista/VentanaCafeteria.java,104,        JScrollPane scroll = new JScrollPane(areaResultados);
-src/cafeteria/vista/VentanaCafeteria.java,105,"        scroll.setBorder(BorderFactory.createTitledBorder(""Resultados y mensajes""));"
+src/cafeteria/vista/VentanaCafeteria.java,76,"        panelEtiquetas.add(new JLabel(""Producto:""));"
+src/cafeteria/vista/VentanaCafeteria.java,77,        cmbProductos = new JComboBox<>(controller.getMenu().toArray(new Producto[0]));
+src/cafeteria/vista/VentanaCafeteria.java,78,"        btnAgregar = new JButton(""Agregar"");"
+src/cafeteria/vista/VentanaCafeteria.java,79,"        JPanel filaProducto = new JPanel(new BorderLayout(5, 0));"
+src/cafeteria/vista/VentanaCafeteria.java,80,"        filaProducto.add(cmbProductos, BorderLayout.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,81,"        filaProducto.add(btnAgregar, BorderLayout.EAST);"
+src/cafeteria/vista/VentanaCafeteria.java,82,        panelCampos.add(filaProducto);
+src/cafeteria/vista/VentanaCafeteria.java,83,
+src/cafeteria/vista/VentanaCafeteria.java,84,"        panelEtiquetas.add(new JLabel(""Monto total ($):""));"
+src/cafeteria/vista/VentanaCafeteria.java,85,        txtMonto = new JTextField();
+src/cafeteria/vista/VentanaCafeteria.java,86,        panelCampos.add(txtMonto);
+src/cafeteria/vista/VentanaCafeteria.java,87,
+src/cafeteria/vista/VentanaCafeteria.java,88,"        panelEtiquetas.add(new JLabel(""Descuento:""));"
+src/cafeteria/vista/VentanaCafeteria.java,89,        cmbDescuento = new JComboBox<>(controller.getNombresReglas());
+src/cafeteria/vista/VentanaCafeteria.java,90,        panelCampos.add(cmbDescuento);
+src/cafeteria/vista/VentanaCafeteria.java,91,
+src/cafeteria/vista/VentanaCafeteria.java,92,"        JPanel panelFormulario = new JPanel(new BorderLayout(10, 0));"
+src/cafeteria/vista/VentanaCafeteria.java,93,"        panelFormulario.add(panelEtiquetas, BorderLayout.WEST);"
+src/cafeteria/vista/VentanaCafeteria.java,94,"        panelFormulario.add(panelCampos, BorderLayout.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,95,
+src/cafeteria/vista/VentanaCafeteria.java,96,        // Botones del CRUD (FlowLayout)
+src/cafeteria/vista/VentanaCafeteria.java,97,        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT));
+src/cafeteria/vista/VentanaCafeteria.java,98,"        btnCalcular = new JButton(""Calcular Descuento"");"
+src/cafeteria/vista/VentanaCafeteria.java,99,"        btnActualizar = new JButton(""Actualizar"");"
+src/cafeteria/vista/VentanaCafeteria.java,100,"        btnEliminar = new JButton(""Eliminar"");"
+src/cafeteria/vista/VentanaCafeteria.java,101,"        btnLimpiar = new JButton(""Limpiar"");"
+src/cafeteria/vista/VentanaCafeteria.java,102,        panelBotones.add(btnCalcular);
+src/cafeteria/vista/VentanaCafeteria.java,103,        panelBotones.add(btnActualizar);
+src/cafeteria/vista/VentanaCafeteria.java,104,        panelBotones.add(btnEliminar);
+src/cafeteria/vista/VentanaCafeteria.java,105,        panelBotones.add(btnLimpiar);
 src/cafeteria/vista/VentanaCafeteria.java,106,
-src/cafeteria/vista/VentanaCafeteria.java,107,        // Centro: pedido arriba y resultados abajo
-src/cafeteria/vista/VentanaCafeteria.java,108,"        JPanel panelCentro = new JPanel(new BorderLayout(10, 10));"
-src/cafeteria/vista/VentanaCafeteria.java,109,"        panelCentro.add(panelPedido, BorderLayout.NORTH);"
-src/cafeteria/vista/VentanaCafeteria.java,110,"        panelCentro.add(scroll, BorderLayout.CENTER);"
-src/cafeteria/vista/VentanaCafeteria.java,111,"        add(panelCentro, BorderLayout.CENTER);"
-src/cafeteria/vista/VentanaCafeteria.java,112,
-src/cafeteria/vista/VentanaCafeteria.java,113,        // Sur: botones (FlowLayout)
-src/cafeteria/vista/VentanaCafeteria.java,114,        JPanel panelBotones = new JPanel(new FlowLayout());
-src/cafeteria/vista/VentanaCafeteria.java,115,"        btnCalcular = new JButton(""Calcular Descuento"");"
-src/cafeteria/vista/VentanaCafeteria.java,116,"        btnLimpiar = new JButton(""Limpiar"");"
-src/cafeteria/vista/VentanaCafeteria.java,117,        panelBotones.add(btnCalcular);
-src/cafeteria/vista/VentanaCafeteria.java,118,        panelBotones.add(btnLimpiar);
-src/cafeteria/vista/VentanaCafeteria.java,119,"        add(panelBotones, BorderLayout.SOUTH);"
-src/cafeteria/vista/VentanaCafeteria.java,120,
-src/cafeteria/vista/VentanaCafeteria.java,121,        // La misma ventana escucha los clics de los tres botones
-src/cafeteria/vista/VentanaCafeteria.java,122,        btnAgregar.addActionListener(this);
-src/cafeteria/vista/VentanaCafeteria.java,123,        btnCalcular.addActionListener(this);
-src/cafeteria/vista/VentanaCafeteria.java,124,        btnLimpiar.addActionListener(this);
-src/cafeteria/vista/VentanaCafeteria.java,125,    }
-src/cafeteria/vista/VentanaCafeteria.java,126,
-src/cafeteria/vista/VentanaCafeteria.java,127,    // 3. Manejador de eventos
-src/cafeteria/vista/VentanaCafeteria.java,128,    @Override
-src/cafeteria/vista/VentanaCafeteria.java,129,    public void actionPerformed(ActionEvent e) {
-src/cafeteria/vista/VentanaCafeteria.java,130,        if (e.getSource() == btnCalcular) {
-src/cafeteria/vista/VentanaCafeteria.java,131,            calcularDescuento();
-src/cafeteria/vista/VentanaCafeteria.java,132,        } else if (e.getSource() == btnAgregar) {
-src/cafeteria/vista/VentanaCafeteria.java,133,            agregarProducto();
-src/cafeteria/vista/VentanaCafeteria.java,134,        } else if (e.getSource() == btnLimpiar) {
-src/cafeteria/vista/VentanaCafeteria.java,135,"            txtMonto.setText("""");"
-src/cafeteria/vista/VentanaCafeteria.java,136,"            areaResultados.setText("""");"
-src/cafeteria/vista/VentanaCafeteria.java,137,        }
-src/cafeteria/vista/VentanaCafeteria.java,138,    }
-src/cafeteria/vista/VentanaCafeteria.java,139,
-src/cafeteria/vista/VentanaCafeteria.java,140,"    // Botón ""Calcular Descuento"": 1) obtiene el monto, 2) aplica la lambda, 3) muestra el resultado"
-src/cafeteria/vista/VentanaCafeteria.java,141,    private void calcularDescuento() {
-src/cafeteria/vista/VentanaCafeteria.java,142,        try {
-src/cafeteria/vista/VentanaCafeteria.java,143,            double monto = controller.leerMonto(txtMonto.getText());
-src/cafeteria/vista/VentanaCafeteria.java,144,            String regla = (String) cmbDescuento.getSelectedItem();
-src/cafeteria/vista/VentanaCafeteria.java,145,"            mostrar(controller.calcular(monto, regla));"
-src/cafeteria/vista/VentanaCafeteria.java,146,"            guardarPedido(monto, regla);"
-src/cafeteria/vista/VentanaCafeteria.java,147,
-src/cafeteria/vista/VentanaCafeteria.java,148,        } catch (NumberFormatException ex) {
-src/cafeteria/vista/VentanaCafeteria.java,149,"            JOptionPane.showMessageDialog(this, ""El monto debe ser un número. Ejemplo: 12.50"","
-src/cafeteria/vista/VentanaCafeteria.java,150,"                    ""Dato no válido"", JOptionPane.WARNING_MESSAGE);"
-src/cafeteria/vista/VentanaCafeteria.java,151,        } catch (IllegalArgumentException ex) {
-src/cafeteria/vista/VentanaCafeteria.java,152,"            JOptionPane.showMessageDialog(this, ex.getMessage(),"
-src/cafeteria/vista/VentanaCafeteria.java,153,"                    ""Dato no válido"", JOptionPane.WARNING_MESSAGE);"
-src/cafeteria/vista/VentanaCafeteria.java,154,        }
-src/cafeteria/vista/VentanaCafeteria.java,155,    }
-src/cafeteria/vista/VentanaCafeteria.java,156,
-src/cafeteria/vista/VentanaCafeteria.java,157,"    // Guarda el pedido en la base de datos; si falla, avisa sin cerrar el programa"
-src/cafeteria/vista/VentanaCafeteria.java,158,"    private void guardarPedido(double monto, String regla) {"
-src/cafeteria/vista/VentanaCafeteria.java,159,        try {
-src/cafeteria/vista/VentanaCafeteria.java,160,"            controller.guardarPedido(monto, regla);"
-src/cafeteria/vista/VentanaCafeteria.java,161,"            mostrar(""(Pedido guardado en la base de datos)"");"
-src/cafeteria/vista/VentanaCafeteria.java,162,        } catch (ClassNotFoundException | SQLException ex) {
-src/cafeteria/vista/VentanaCafeteria.java,163,"            mostrar(""(No se pudo guardar el pedido: "" + ex.getMessage() + "")"");"
-src/cafeteria/vista/VentanaCafeteria.java,164,        }
-src/cafeteria/vista/VentanaCafeteria.java,165,    }
+src/cafeteria/vista/VentanaCafeteria.java,107,"        JPanel panelPedido = new JPanel(new BorderLayout(0, 5));"
+src/cafeteria/vista/VentanaCafeteria.java,108,"        panelPedido.setBorder(BorderFactory.createTitledBorder(""Pedido""));"
+src/cafeteria/vista/VentanaCafeteria.java,109,"        panelPedido.add(panelFormulario, BorderLayout.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,110,"        panelPedido.add(panelBotones, BorderLayout.SOUTH);"
+src/cafeteria/vista/VentanaCafeteria.java,111,
+src/cafeteria/vista/VentanaCafeteria.java,112,        // Tabla de pedidos guardados (no editable: se edita con el formulario)
+src/cafeteria/vista/VentanaCafeteria.java,113,        modeloTabla = new DefaultTableModel(
+src/cafeteria/vista/VentanaCafeteria.java,114,"                new String[]{""ID"", ""Fecha"", ""Monto"", ""Regla"", ""Descuento"", ""Total""}, 0) {"
+src/cafeteria/vista/VentanaCafeteria.java,115,            @Override
+src/cafeteria/vista/VentanaCafeteria.java,116,"            public boolean isCellEditable(int fila, int columna) {"
+src/cafeteria/vista/VentanaCafeteria.java,117,                return false;
+src/cafeteria/vista/VentanaCafeteria.java,118,            }
+src/cafeteria/vista/VentanaCafeteria.java,119,        };
+src/cafeteria/vista/VentanaCafeteria.java,120,        tablaPedidos = new JTable(modeloTabla);
+src/cafeteria/vista/VentanaCafeteria.java,121,        tablaPedidos.setRowHeight(22);
+src/cafeteria/vista/VentanaCafeteria.java,122,        tablaPedidos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+src/cafeteria/vista/VentanaCafeteria.java,123,        tablaPedidos.getColumnModel().getColumn(0).setPreferredWidth(35);
+src/cafeteria/vista/VentanaCafeteria.java,124,        tablaPedidos.getColumnModel().getColumn(3).setPreferredWidth(230);
+src/cafeteria/vista/VentanaCafeteria.java,125,        // Al seleccionar una fila se cargan sus datos en el formulario (expresión lambda)
+src/cafeteria/vista/VentanaCafeteria.java,126,        tablaPedidos.getSelectionModel().addListSelectionListener(e -> {
+src/cafeteria/vista/VentanaCafeteria.java,127,            if (!e.getValueIsAdjusting()) {
+src/cafeteria/vista/VentanaCafeteria.java,128,                cargarSeleccion();
+src/cafeteria/vista/VentanaCafeteria.java,129,            }
+src/cafeteria/vista/VentanaCafeteria.java,130,        });
+src/cafeteria/vista/VentanaCafeteria.java,131,"        lblResumen = new JLabel("" "");"
+src/cafeteria/vista/VentanaCafeteria.java,132,"        JPanel panelTabla = new JPanel(new BorderLayout(0, 5));"
+src/cafeteria/vista/VentanaCafeteria.java,133,"        panelTabla.setBorder(BorderFactory.createTitledBorder(""Pedidos guardados en la base de datos""));"
+src/cafeteria/vista/VentanaCafeteria.java,134,"        panelTabla.add(new JScrollPane(tablaPedidos), BorderLayout.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,135,"        panelTabla.add(lblResumen, BorderLayout.SOUTH);"
+src/cafeteria/vista/VentanaCafeteria.java,136,
+src/cafeteria/vista/VentanaCafeteria.java,137,        // Área de resultados y mensajes
+src/cafeteria/vista/VentanaCafeteria.java,138,"        areaResultados = new JTextArea(7, 40);"
+src/cafeteria/vista/VentanaCafeteria.java,139,        areaResultados.setEditable(false);
+src/cafeteria/vista/VentanaCafeteria.java,140,        areaResultados.setLineWrap(true);
+src/cafeteria/vista/VentanaCafeteria.java,141,        areaResultados.setWrapStyleWord(true);
+src/cafeteria/vista/VentanaCafeteria.java,142,"        areaResultados.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));"
+src/cafeteria/vista/VentanaCafeteria.java,143,        JScrollPane scrollResultados = new JScrollPane(areaResultados);
+src/cafeteria/vista/VentanaCafeteria.java,144,"        scrollResultados.setBorder(BorderFactory.createTitledBorder(""Resultados y mensajes""));"
+src/cafeteria/vista/VentanaCafeteria.java,145,
+src/cafeteria/vista/VentanaCafeteria.java,146,"        // Centro: pedido arriba, tabla en medio y resultados abajo"
+src/cafeteria/vista/VentanaCafeteria.java,147,"        JPanel panelCentro = new JPanel(new BorderLayout(10, 10));"
+src/cafeteria/vista/VentanaCafeteria.java,148,"        panelCentro.add(panelPedido, BorderLayout.NORTH);"
+src/cafeteria/vista/VentanaCafeteria.java,149,"        panelCentro.add(panelTabla, BorderLayout.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,150,"        panelCentro.add(scrollResultados, BorderLayout.SOUTH);"
+src/cafeteria/vista/VentanaCafeteria.java,151,"        add(panelCentro, BorderLayout.CENTER);"
+src/cafeteria/vista/VentanaCafeteria.java,152,
+src/cafeteria/vista/VentanaCafeteria.java,153,        // La misma ventana escucha los clics de todos los botones
+src/cafeteria/vista/VentanaCafeteria.java,154,        btnAgregar.addActionListener(this);
+src/cafeteria/vista/VentanaCafeteria.java,155,        btnCalcular.addActionListener(this);
+src/cafeteria/vista/VentanaCafeteria.java,156,        btnActualizar.addActionListener(this);
+src/cafeteria/vista/VentanaCafeteria.java,157,        btnEliminar.addActionListener(this);
+src/cafeteria/vista/VentanaCafeteria.java,158,        btnLimpiar.addActionListener(this);
+src/cafeteria/vista/VentanaCafeteria.java,159,    }
+src/cafeteria/vista/VentanaCafeteria.java,160,
+src/cafeteria/vista/VentanaCafeteria.java,161,    // 3. Intento de conexión JDBC al iniciar: el resultado o el error se muestra en el JTextArea
+src/cafeteria/vista/VentanaCafeteria.java,162,    private void verificarConexion() {
+src/cafeteria/vista/VentanaCafeteria.java,163,        try {
+src/cafeteria/vista/VentanaCafeteria.java,164,            mostrar(controller.verificarConexion());
+src/cafeteria/vista/VentanaCafeteria.java,165,            conectado = true;
 src/cafeteria/vista/VentanaCafeteria.java,166,
-src/cafeteria/vista/VentanaCafeteria.java,167,"    // Botón ""Agregar"": suma el precio del producto escogido al monto total"
-src/cafeteria/vista/VentanaCafeteria.java,168,    private void agregarProducto() {
-src/cafeteria/vista/VentanaCafeteria.java,169,        Producto producto = (Producto) cmbProductos.getSelectedItem();
-src/cafeteria/vista/VentanaCafeteria.java,170,        double montoActual = 0;
-src/cafeteria/vista/VentanaCafeteria.java,171,        try {
-src/cafeteria/vista/VentanaCafeteria.java,172,            if (!txtMonto.getText().isBlank()) {
-src/cafeteria/vista/VentanaCafeteria.java,173,                montoActual = controller.leerMonto(txtMonto.getText());
-src/cafeteria/vista/VentanaCafeteria.java,174,            }
-src/cafeteria/vista/VentanaCafeteria.java,175,        } catch (IllegalArgumentException ex) {   // NumberFormatException también entra aquí
-src/cafeteria/vista/VentanaCafeteria.java,176,            montoActual = 0;
-src/cafeteria/vista/VentanaCafeteria.java,177,        }
-src/cafeteria/vista/VentanaCafeteria.java,178,        double nuevoMonto = montoActual + producto.getPrecio();
-src/cafeteria/vista/VentanaCafeteria.java,179,"        txtMonto.setText(String.format(java.util.Locale.US, ""%.2f"", nuevoMonto));"
-src/cafeteria/vista/VentanaCafeteria.java,180,"        mostrar(""Agregado -> "" + producto.mostrarInfo());"
-src/cafeteria/vista/VentanaCafeteria.java,181,    }
-src/cafeteria/vista/VentanaCafeteria.java,182,
-src/cafeteria/vista/VentanaCafeteria.java,183,    // Escribe un mensaje al final del JTextArea
-src/cafeteria/vista/VentanaCafeteria.java,184,    private void mostrar(String mensaje) {
-src/cafeteria/vista/VentanaCafeteria.java,185,"        areaResultados.append(mensaje + ""\n\n"");"
-src/cafeteria/vista/VentanaCafeteria.java,186,        areaResultados.setCaretPosition(areaResultados.getDocument().getLength());
-src/cafeteria/vista/VentanaCafeteria.java,187,    }
-src/cafeteria/vista/VentanaCafeteria.java,188,}
+src/cafeteria/vista/VentanaCafeteria.java,167,        } catch (ClassNotFoundException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,168,"            mostrar(""ERROR: no se encontró el driver JDBC ("" + ex.getMessage() + "")."""
+src/cafeteria/vista/VentanaCafeteria.java,169,"                    + ""\nAgregue sqlite-jdbc-3.54.1.0.jar a las librerías del proyecto."""
+src/cafeteria/vista/VentanaCafeteria.java,170,"                    + ""\nLa calculadora funciona, pero los pedidos no se guardarán."");"
+src/cafeteria/vista/VentanaCafeteria.java,171,
+src/cafeteria/vista/VentanaCafeteria.java,172,        } catch (SQLException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,173,"            mostrar(""ERROR de conexión a la base de datos: "" + ex.getMessage()"
+src/cafeteria/vista/VentanaCafeteria.java,174,"                    + ""\nSQLState: "" + ex.getSQLState() + "" | Código: "" + ex.getErrorCode()"
+src/cafeteria/vista/VentanaCafeteria.java,175,"                    + ""\nLa calculadora funciona, pero los pedidos no se guardarán."");"
+src/cafeteria/vista/VentanaCafeteria.java,176,        }
+src/cafeteria/vista/VentanaCafeteria.java,177,    }
+src/cafeteria/vista/VentanaCafeteria.java,178,
+src/cafeteria/vista/VentanaCafeteria.java,179,    // 4. Manejador de eventos
+src/cafeteria/vista/VentanaCafeteria.java,180,    @Override
+src/cafeteria/vista/VentanaCafeteria.java,181,    public void actionPerformed(ActionEvent e) {
+src/cafeteria/vista/VentanaCafeteria.java,182,        Object origen = e.getSource();
+src/cafeteria/vista/VentanaCafeteria.java,183,        if (origen == btnCalcular) {
+src/cafeteria/vista/VentanaCafeteria.java,184,            calcularYGuardar();
+src/cafeteria/vista/VentanaCafeteria.java,185,        } else if (origen == btnActualizar) {
+src/cafeteria/vista/VentanaCafeteria.java,186,            actualizarPedido();
+src/cafeteria/vista/VentanaCafeteria.java,187,        } else if (origen == btnEliminar) {
+src/cafeteria/vista/VentanaCafeteria.java,188,            eliminarPedido();
+src/cafeteria/vista/VentanaCafeteria.java,189,        } else if (origen == btnAgregar) {
+src/cafeteria/vista/VentanaCafeteria.java,190,            agregarProducto();
+src/cafeteria/vista/VentanaCafeteria.java,191,        } else if (origen == btnLimpiar) {
+src/cafeteria/vista/VentanaCafeteria.java,192,            limpiarFormulario();
+src/cafeteria/vista/VentanaCafeteria.java,193,"            areaResultados.setText("""");"
+src/cafeteria/vista/VentanaCafeteria.java,194,        }
+src/cafeteria/vista/VentanaCafeteria.java,195,    }
+src/cafeteria/vista/VentanaCafeteria.java,196,
+src/cafeteria/vista/VentanaCafeteria.java,197,"    // CREATE - Botón ""Calcular Descuento"": 1) obtiene el monto, 2) aplica la lambda, 3) muestra y guarda"
+src/cafeteria/vista/VentanaCafeteria.java,198,    private void calcularYGuardar() {
+src/cafeteria/vista/VentanaCafeteria.java,199,        try {
+src/cafeteria/vista/VentanaCafeteria.java,200,            double monto = controller.leerMonto(txtMonto.getText());
+src/cafeteria/vista/VentanaCafeteria.java,201,            String regla = (String) cmbDescuento.getSelectedItem();
+src/cafeteria/vista/VentanaCafeteria.java,202,            if (!conectado) {
+src/cafeteria/vista/VentanaCafeteria.java,203,"                Pedido calculado = controller.calcular(0, monto, regla);"
+src/cafeteria/vista/VentanaCafeteria.java,204,"                mostrar(controller.describir(calculado).replace(""Pedido #0"", ""Pedido (sin guardar)""));"
+src/cafeteria/vista/VentanaCafeteria.java,205,"                mostrar(""(No hay conexión con la base de datos: el pedido no se guardó)"");"
+src/cafeteria/vista/VentanaCafeteria.java,206,                return;
+src/cafeteria/vista/VentanaCafeteria.java,207,            }
+src/cafeteria/vista/VentanaCafeteria.java,208,"            Pedido pedido = controller.crearPedido(monto, regla);"
+src/cafeteria/vista/VentanaCafeteria.java,209,"            mostrar(controller.describir(pedido) + ""\n(Pedido guardado en la base de datos)"");"
+src/cafeteria/vista/VentanaCafeteria.java,210,            limpiarFormulario();
+src/cafeteria/vista/VentanaCafeteria.java,211,            refrescarTabla();
+src/cafeteria/vista/VentanaCafeteria.java,212,
+src/cafeteria/vista/VentanaCafeteria.java,213,        } catch (NumberFormatException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,214,"            avisar(""El monto debe ser un número. Ejemplo: 12.50"");"
+src/cafeteria/vista/VentanaCafeteria.java,215,        } catch (IllegalArgumentException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,216,            avisar(ex.getMessage());
+src/cafeteria/vista/VentanaCafeteria.java,217,        } catch (SQLException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,218,"            mostrar(""Error de base de datos al guardar: "" + ex.getMessage());"
+src/cafeteria/vista/VentanaCafeteria.java,219,        }
+src/cafeteria/vista/VentanaCafeteria.java,220,    }
+src/cafeteria/vista/VentanaCafeteria.java,221,
+src/cafeteria/vista/VentanaCafeteria.java,222,    // UPDATE - cambia el monto o la regla del pedido seleccionado y recalcula con la lambda
+src/cafeteria/vista/VentanaCafeteria.java,223,    private void actualizarPedido() {
+src/cafeteria/vista/VentanaCafeteria.java,224,        if (idSeleccionado == null) {
+src/cafeteria/vista/VentanaCafeteria.java,225,"            avisar(""Seleccione en la tabla el pedido que desea actualizar."");"
+src/cafeteria/vista/VentanaCafeteria.java,226,            return;
+src/cafeteria/vista/VentanaCafeteria.java,227,        }
+src/cafeteria/vista/VentanaCafeteria.java,228,        try {
+src/cafeteria/vista/VentanaCafeteria.java,229,            double monto = controller.leerMonto(txtMonto.getText());
+src/cafeteria/vista/VentanaCafeteria.java,230,            String regla = (String) cmbDescuento.getSelectedItem();
+src/cafeteria/vista/VentanaCafeteria.java,231,"            Pedido pedido = controller.actualizarPedido(idSeleccionado, monto, regla);"
+src/cafeteria/vista/VentanaCafeteria.java,232,"            mostrar(""ACTUALIZADO -> "" + controller.describir(pedido));"
+src/cafeteria/vista/VentanaCafeteria.java,233,            limpiarFormulario();
+src/cafeteria/vista/VentanaCafeteria.java,234,            refrescarTabla();
+src/cafeteria/vista/VentanaCafeteria.java,235,
+src/cafeteria/vista/VentanaCafeteria.java,236,        } catch (NumberFormatException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,237,"            avisar(""El monto debe ser un número. Ejemplo: 12.50"");"
+src/cafeteria/vista/VentanaCafeteria.java,238,        } catch (IllegalArgumentException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,239,            avisar(ex.getMessage());
+src/cafeteria/vista/VentanaCafeteria.java,240,        } catch (SQLException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,241,"            mostrar(""Error de base de datos al actualizar: "" + ex.getMessage());"
+src/cafeteria/vista/VentanaCafeteria.java,242,        }
+src/cafeteria/vista/VentanaCafeteria.java,243,    }
+src/cafeteria/vista/VentanaCafeteria.java,244,
+src/cafeteria/vista/VentanaCafeteria.java,245,    // DELETE - elimina el pedido seleccionado después de confirmar
+src/cafeteria/vista/VentanaCafeteria.java,246,    private void eliminarPedido() {
+src/cafeteria/vista/VentanaCafeteria.java,247,        if (idSeleccionado == null) {
+src/cafeteria/vista/VentanaCafeteria.java,248,"            avisar(""Seleccione en la tabla el pedido que desea eliminar."");"
+src/cafeteria/vista/VentanaCafeteria.java,249,            return;
+src/cafeteria/vista/VentanaCafeteria.java,250,        }
+src/cafeteria/vista/VentanaCafeteria.java,251,"        int respuesta = JOptionPane.showConfirmDialog(this,"
+src/cafeteria/vista/VentanaCafeteria.java,252,"                ""¿Eliminar el pedido #"" + idSeleccionado + ""?"", ""Confirmar"", JOptionPane.YES_NO_OPTION);"
+src/cafeteria/vista/VentanaCafeteria.java,253,        if (respuesta != JOptionPane.YES_OPTION) {
+src/cafeteria/vista/VentanaCafeteria.java,254,            return;
+src/cafeteria/vista/VentanaCafeteria.java,255,        }
+src/cafeteria/vista/VentanaCafeteria.java,256,        try {
+src/cafeteria/vista/VentanaCafeteria.java,257,            controller.eliminarPedido(idSeleccionado);
+src/cafeteria/vista/VentanaCafeteria.java,258,"            mostrar(""ELIMINADO -> Pedido #"" + idSeleccionado);"
+src/cafeteria/vista/VentanaCafeteria.java,259,            limpiarFormulario();
+src/cafeteria/vista/VentanaCafeteria.java,260,            refrescarTabla();
+src/cafeteria/vista/VentanaCafeteria.java,261,        } catch (SQLException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,262,"            mostrar(""Error de base de datos al eliminar: "" + ex.getMessage());"
+src/cafeteria/vista/VentanaCafeteria.java,263,        }
+src/cafeteria/vista/VentanaCafeteria.java,264,    }
+src/cafeteria/vista/VentanaCafeteria.java,265,
+src/cafeteria/vista/VentanaCafeteria.java,266,    // READ - vuelve a llenar la tabla con los pedidos de la base de datos
+src/cafeteria/vista/VentanaCafeteria.java,267,    private void refrescarTabla() {
+src/cafeteria/vista/VentanaCafeteria.java,268,        modeloTabla.setRowCount(0);
+src/cafeteria/vista/VentanaCafeteria.java,269,        if (!conectado) {
+src/cafeteria/vista/VentanaCafeteria.java,270,"            lblResumen.setText(""Sin conexión a la base de datos"");"
+src/cafeteria/vista/VentanaCafeteria.java,271,            return;
+src/cafeteria/vista/VentanaCafeteria.java,272,        }
+src/cafeteria/vista/VentanaCafeteria.java,273,        try {
+src/cafeteria/vista/VentanaCafeteria.java,274,            List<Pedido> pedidos = controller.listarPedidos();
+src/cafeteria/vista/VentanaCafeteria.java,275,            // forEach con expresión lambda: una fila por pedido
+src/cafeteria/vista/VentanaCafeteria.java,276,            pedidos.forEach(p -> modeloTabla.addRow(new Object[]{
+src/cafeteria/vista/VentanaCafeteria.java,277,"                    p.getId(), p.getFecha(), dinero(p.getMonto()), p.getRegla(),"
+src/cafeteria/vista/VentanaCafeteria.java,278,"                    dinero(p.getDescuento()), dinero(p.getTotalFinal())}));"
+src/cafeteria/vista/VentanaCafeteria.java,279,            lblResumen.setText(controller.resumen(pedidos));
+src/cafeteria/vista/VentanaCafeteria.java,280,        } catch (SQLException ex) {
+src/cafeteria/vista/VentanaCafeteria.java,281,"            mostrar(""Error de base de datos al listar: "" + ex.getMessage());"
+src/cafeteria/vista/VentanaCafeteria.java,282,        }
+src/cafeteria/vista/VentanaCafeteria.java,283,    }
+src/cafeteria/vista/VentanaCafeteria.java,284,
+src/cafeteria/vista/VentanaCafeteria.java,285,    // Carga en el formulario el pedido seleccionado en la tabla
+src/cafeteria/vista/VentanaCafeteria.java,286,    private void cargarSeleccion() {
+src/cafeteria/vista/VentanaCafeteria.java,287,        int fila = tablaPedidos.getSelectedRow();
+src/cafeteria/vista/VentanaCafeteria.java,288,        if (fila < 0) {
+src/cafeteria/vista/VentanaCafeteria.java,289,            return;
+src/cafeteria/vista/VentanaCafeteria.java,290,        }
+src/cafeteria/vista/VentanaCafeteria.java,291,"        idSeleccionado = (Integer) modeloTabla.getValueAt(fila, 0);"
+src/cafeteria/vista/VentanaCafeteria.java,292,"        txtMonto.setText(((String) modeloTabla.getValueAt(fila, 2)).replace(""$"", """").replace("","", "".""));"
+src/cafeteria/vista/VentanaCafeteria.java,293,"        cmbDescuento.setSelectedItem(modeloTabla.getValueAt(fila, 3));"
+src/cafeteria/vista/VentanaCafeteria.java,294,    }
+src/cafeteria/vista/VentanaCafeteria.java,295,
+src/cafeteria/vista/VentanaCafeteria.java,296,"    // Botón ""Agregar"": suma el precio del producto escogido al monto total"
+src/cafeteria/vista/VentanaCafeteria.java,297,    private void agregarProducto() {
+src/cafeteria/vista/VentanaCafeteria.java,298,        Producto producto = (Producto) cmbProductos.getSelectedItem();
+src/cafeteria/vista/VentanaCafeteria.java,299,        double montoActual = 0;
+src/cafeteria/vista/VentanaCafeteria.java,300,        try {
+src/cafeteria/vista/VentanaCafeteria.java,301,            if (!txtMonto.getText().isBlank()) {
+src/cafeteria/vista/VentanaCafeteria.java,302,                montoActual = controller.leerMonto(txtMonto.getText());
+src/cafeteria/vista/VentanaCafeteria.java,303,            }
+src/cafeteria/vista/VentanaCafeteria.java,304,        } catch (IllegalArgumentException ex) {   // NumberFormatException también entra aquí
+src/cafeteria/vista/VentanaCafeteria.java,305,            montoActual = 0;
+src/cafeteria/vista/VentanaCafeteria.java,306,        }
+src/cafeteria/vista/VentanaCafeteria.java,307,"        txtMonto.setText(String.format(Locale.US, ""%.2f"", montoActual + producto.getPrecio()));"
+src/cafeteria/vista/VentanaCafeteria.java,308,"        mostrar(""Agregado -> "" + producto.mostrarInfo());"
+src/cafeteria/vista/VentanaCafeteria.java,309,    }
+src/cafeteria/vista/VentanaCafeteria.java,310,
+src/cafeteria/vista/VentanaCafeteria.java,311,    private void limpiarFormulario() {
+src/cafeteria/vista/VentanaCafeteria.java,312,        idSeleccionado = null;
+src/cafeteria/vista/VentanaCafeteria.java,313,"        txtMonto.setText("""");"
+src/cafeteria/vista/VentanaCafeteria.java,314,        cmbDescuento.setSelectedIndex(0);
+src/cafeteria/vista/VentanaCafeteria.java,315,        tablaPedidos.clearSelection();
+src/cafeteria/vista/VentanaCafeteria.java,316,    }
+src/cafeteria/vista/VentanaCafeteria.java,317,
+src/cafeteria/vista/VentanaCafeteria.java,318,    private String dinero(double valor) {
+src/cafeteria/vista/VentanaCafeteria.java,319,"        return ""$"" + String.format(""%.2f"", valor);"
+src/cafeteria/vista/VentanaCafeteria.java,320,    }
+src/cafeteria/vista/VentanaCafeteria.java,321,
+src/cafeteria/vista/VentanaCafeteria.java,322,    private void avisar(String mensaje) {
+src/cafeteria/vista/VentanaCafeteria.java,323,"        JOptionPane.showMessageDialog(this, mensaje, ""Dato no válido"", JOptionPane.WARNING_MESSAGE);"
+src/cafeteria/vista/VentanaCafeteria.java,324,    }
+src/cafeteria/vista/VentanaCafeteria.java,325,
+src/cafeteria/vista/VentanaCafeteria.java,326,    // Escribe un mensaje al final del JTextArea
+src/cafeteria/vista/VentanaCafeteria.java,327,    private void mostrar(String mensaje) {
+src/cafeteria/vista/VentanaCafeteria.java,328,"        areaResultados.append(mensaje + ""\n\n"");"
+src/cafeteria/vista/VentanaCafeteria.java,329,        areaResultados.setCaretPosition(areaResultados.getDocument().getLength());
+src/cafeteria/vista/VentanaCafeteria.java,330,    }
+src/cafeteria/vista/VentanaCafeteria.java,331,}
